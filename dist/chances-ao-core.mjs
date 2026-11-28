@@ -167,8 +167,8 @@ export function evaluerDossier(avis, profil = {}) {
       return { ...base, statut: "manquant", detail: e.cle === "rge" ? "Vous n'avez pas de qualification RGE" : "Vous n'avez pas indiqué cette qualification : l'avis accepte parfois un équivalent, à lire dans le règlement" };
     }
     if (e.cle === "qualification") {
-      const aucune = !Object.values(q).some(Boolean);
-      return aucune ? { ...base, statut: "vérifier", detail: "Une qualification est demandée et vous n'en avez indiqué aucune : voir laquelle dans le règlement" } : { ...base, statut: "ok", detail: "Vous avez indiqué au moins une qualification : à comparer avec celle demandée dans le règlement" };
+      const mes = Object.entries(q).filter(([, v]) => v).map(([k]) => ({ rge: "RGE", qualibat: "Qualibat", qualifelec: "Qualifelec", qualipv: "QualiPV" })[k]);
+      return { ...base, statut: "vérifier", detail: mes.length ? `Une qualification est demandée sans préciser laquelle. Vous avez indiqué : ${mes.join(", ")}. À comparer avec le règlement.` : "Une qualification est demandée sans préciser laquelle, et vous n'en avez indiqué aucune : à lire dans le règlement." };
     }
     if (e.cle === "ca") {
       const ca = profil.ca?.montant;
