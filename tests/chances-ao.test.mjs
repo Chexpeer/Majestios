@@ -112,3 +112,9 @@ test("eForms : critères de sélection lus dans la structure européenne", () =>
   const { exigences } = exigencesAvis({ donnees: d });
   assert.ok(exigences.some((e) => e.cle === "qualibat") && exigences.some((e) => e.cle === "qualifelec"));
 });
+
+test("qualification non précisée : jamais validée automatiquement", () => {
+  const d = evaluerDossier(avisFNS({ capaciteTech: "Les certificats de qualification professionnelle, le cas échéant." }), { qualifs: { qualibat: "verifie" } });
+  assert.equal(d.lignes[0].statut, "vérifier");
+  assert.equal(d.verdict.niveau, "verifier");
+});
