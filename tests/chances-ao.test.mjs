@@ -69,3 +69,46 @@ test("départements en liste, sans zéro initial, le vôtre prioritaire", () => 
   assert.equal(departementAvis(avis, "01"), "01");
   assert.equal(departementAvis({ code_departement: ["59"] }, "81"), "59");
 });
+
+import { exigencesAvis, evaluerDossier } from "../chances-ao-core.mjs";
+const avisFNS = (cap) => ({ idweb: "x", donnees: JSON.stringify({ FNSimple: { initial: { procedure: cap } } }) });
+
+test("exigences : RGE, Qualibat, chiffre d'affaires et références lus dans l'avis, avec la phrase citée", () => {
+  const a = avisFNS({ capaciteEcoFin: "Déclaration du chiffre d'affaires global. Chiffre d'affaires minimum de 300 000 €.", capaciteTech: "Qualification RGE exigée. Qualibat ou équivalent. Liste des travaux exécutés ces cinq dernières années." });
+  const { exigences, renvoiReglement } = exigencesAvis(a);
+  assert.deepEqual(exigences.map((e) => e.cle).sort(), ["ca", "qualibat", "references", "rge"]);
+  assert.equal(exigences.find((e) => e.cle === "ca").seuil, 300000);
+  assert.match(exigences.find((e) => e.cle === "rge").extrait, /RGE/);
+  assert.equal(renvoiReglement, false);
+});
+
+test("avis qui renvoie au règlement : rien n'est inventé, la ligne est « à vérifier »", () => {
+  const d = evaluerDossier(avisFNS({ capaciteEcoFin: "Cf. RC", capaciteTech: "Renvoi au règlement de la consultation", capaciteExercice: "Cf. RC" }), {});
+  assert.equal(d.lignes.length, 1);
+  assert.equal(d.lignes[0].statut, "vérifier");
+  assert.equal(d.verdict.niveau, "verifier");
+});
+
+test("dossier : manque RGE et références → verdict « il vous manque »", () => {
+  const a = avisFNS({ capaciteTech: "Qualification RGE exigée. Références de travaux comparables." });
+  const d = evaluerDossier(a, { qualifs: {}, references: 0 });
+  assert.equal(d.verdict.niveau, "manque");
+  assert.match(d.verdict.texte, /qualification rge/);
+  assert.match(d.verdict.texte, /références/);
+});
+
+test("dossier : RGE vérifié ADEME et références → ok ; seuil de CA comparé", () => {
+  const a = avisFNS({ capaciteEcoFin: "Chiffre d'affaires minimum de 300 000 €.", capaciteTech: "Qualification RGE exigée. Références comparables." });
+  const ok = evaluerDossier(a, { qualifs: { rge: "verifie" }, ca: { montant: 500000, source: "annuaire" }, references: 3 });
+  assert.equal(ok.verdict.niveau, "ok");
+  assert.match(ok.lignes.find((l) => l.cle === "rge").detail, /ADEME/);
+  const bas = evaluerDossier(a, { qualifs: { rge: "verifie" }, ca: { montant: 100000, source: "declare" }, references: 3 });
+  assert.equal(bas.verdict.niveau, "manque");
+  assert.match(bas.verdict.texte, /chiffre d'affaires/);
+});
+
+test("eForms : critères de sélection lus dans la structure européenne", () => {
+  const d = JSON.stringify({ "cac:TenderingTerms": { "cac:TendererQualificationRequest": { "cbc:Description": [{ "#text": "Certificats de qualifications professionnelles Qualibat ou équivalent, Qualifelec ou équivalent" }] } } });
+  const { exigences } = exigencesAvis({ donnees: d });
+  assert.ok(exigences.some((e) => e.cle === "qualibat") && exigences.some((e) => e.cle === "qualifelec"));
+});

@@ -26,3 +26,25 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao   .ao-meta,html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao small{color:#5a554a!important}
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao [data-ao-status].is-error{color:#9b2c2c}
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao .button-primary{display:inline-block;padding:10px 16px;border-radius:10px;background:#7a5200;color:#fff!important;font-weight:700;text-decoration:none}
+
+/* Exigences face au dossier */
+.ao-questions{display:grid;gap:12px;margin:12px 0;padding:14px 16px;border:1px solid #e8dcc0;border-radius:12px;background:#fff}
+.ao-questions h3{margin:0;font-size:18px}
+.ao-questions fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}.ao-questions legend{font-weight:600;font-size:14px;padding:0}
+.ao-questions label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.ao-questions label.ao-check{flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.ao-questions :is(input[type=number],select){padding:10px 12px;border:1px solid #cdbf98;border-radius:10px;font:inherit;background:#fff;color:#2a2926;max-width:360px}
+.ao-fait{margin:0;font-size:13px}
+.ao-questions button{justify-self:start;padding:11px 20px;border:0;border-radius:10px;background:#7a5200;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.ao-verdict{margin:8px 0;padding:8px 12px;border-radius:10px;font-weight:700;font-size:14px}
+.ao-verdict-ok{background:#e6f4ea}.ao-verdict-verifier{background:#fff4d6}.ao-verdict-manque{background:#fde8e8}
+.ao-exig{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.ao-ligne{display:grid;gap:2px;font-size:13px}.ao-ligne small{display:block}
+.ao-pastille{display:inline-block;font-weight:700;font-size:12px;padding:1px 8px;border-radius:999px}
+.ao-ok .ao-pastille{background:#c9e8d2}.ao-verifier .ao-pastille{background:#ffe7a8}.ao-manquant .ao-pastille{background:#f6c6c6}
+.ao-extrait{display:block;font-style:italic;color:#5a554a;font-size:12px;border-left:3px solid #e8dcc0;padding-left:8px}
+.ao-extrait::before,.ao-extrait::after{content:""}
+
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao :is(h3,.ao-lien){color:#2a2926!important;text-shadow:none!important}
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao .ao-lien{color:#7a5200!important;font-weight:700}
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao .ao-pastille{display:inline-block!important;width:fit-content!important;justify-self:start}

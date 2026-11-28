@@ -101,3 +101,98 @@ export function resoudreMetier(texteSaisi) {
   const mots = [...new Set(brut.split(/[\s,;]+/).filter((w) => w.length >= 4).map((w) => w.slice(0, 40)))].slice(0, 3);
   return mots.length ? { naf: null, metier: brut.slice(0, 60), mots } : { naf: null, metier: brut.slice(0, 60), mots: [brut.slice(0, 40)] };
 }
+
+// ───────── Exigences de l'avis et dossier du candidat ─────────
+// Le texte des exigences (qualifications, capacité économique, références…) est lu dans le champ « donnees » de l'avis BOAMP.
+// Rien n'est deviné : chaque exigence citée est accompagnée de la phrase de l'avis, et ce qui renvoie au règlement de consultation est signalé comme à vérifier.
+const collecter = (o, acc = [], dansCapacite = false) => {
+  if (typeof o === "string") { if (dansCapacite && o.trim()) acc.push(o.trim()); return acc; }
+  if (Array.isArray(o)) { o.forEach((x) => collecter(x, acc, dansCapacite)); return acc; }
+  if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) collecter(v, acc, dansCapacite || /capacite|SelectionCriteria|TendererQualification|SpecificTendererRequirement/i.test(k));
+  return acc;
+};
+export function textesExigences(avis) {
+  let d = avis?.donnees;
+  if (typeof d === "string") { try { d = JSON.parse(d); } catch { return []; } }
+  return [...new Set(collecter(d))];
+}
+const phrases = (t) => t.split(/(?<=[.;:!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+const REGLES = [
+  { cle: "rge", label: "Qualification RGE", re: /\bRGE\b|reconnu garant/i },
+  { cle: "qualibat", label: "Qualibat (ou équivalent)", re: /qualibat/i },
+  { cle: "qualifelec", label: "Qualifelec (ou équivalent)", re: /qualifelec|qualiefelec/i },
+  { cle: "qualipv", label: "QualiPV / Qualit'EnR / QualiPAC", re: /qualipv|qualit['’ ]?enr|qualipac|qualibois|qualiforage/i },
+  { cle: "qualification", label: "Qualification professionnelle", re: /qualification|certificat[s]? de qualif|certification/i },
+  { cle: "ca", label: "Chiffre d'affaires", re: /chiffre d['’]affaires/i },
+  { cle: "references", label: "Références de travaux comparables", re: /r[ée]f[ée]rences?|liste des travaux/i },
+  { cle: "assurance", label: "Assurance (responsabilité civile / décennale)", re: /assurance|d[ée]cennale|responsabilit[ée] civile/i },
+  { cle: "diplome", label: "Diplôme ou habilitation", re: /dipl[ôo]me|habilitation|carte professionnelle/i }
+];
+const RENVOI = /^\s*(cf\.?\s*(rc|r[èe]glement)|renvoi|voir le r[èe]glement|se reporter|conform[ée]ment au r[èe]glement)/i;
+const montantMin = (phrase) => {
+  if (!/minimum|au moins|sup[ée]rieur|[ée]gal|exig/i.test(phrase)) return null;
+  const m = phrase.match(/(\d{1,3}(?:[\s  .]\d{3})+|\d+)(?:[,.]\d+)?\s*(k€|k\s?euros|€|euros?)/i);
+  if (!m) return null;
+  let n = Number(m[1].replace(/[\s  .]/g, ""));
+  if (/^k/i.test(m[2])) n *= 1000;
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+export function exigencesAvis(avis) {
+  const textes = textesExigences(avis), exigences = [], vus = new Set();
+  let renvoi = false;
+  for (const t of textes) {
+    if (RENVOI.test(t) && t.length < 80) { renvoi = true; continue; }
+    for (const p of phrases(t)) {
+      for (const r of REGLES) {
+        if (r.cle === "ca" && r.re.test(p) && vus.has("ca")) { const e = exigences.find((x) => x.cle === "ca"); const mm = montantMin(p); if (e && !e.seuil && mm) { e.seuil = mm; e.extrait = p.slice(0, 280); } continue; }
+        if (r.re.test(p) && !vus.has(r.cle)) { vus.add(r.cle); exigences.push({ cle: r.cle, label: r.label, extrait: p.slice(0, 280), seuil: r.cle === "ca" ? montantMin(p) : null }); }
+      }
+    }
+  }
+  // Qualification générique inutile si une qualification précise est déjà citée.
+  const precis = exigences.some((e) => ["rge", "qualibat", "qualifelec", "qualipv"].includes(e.cle));
+  const liste = precis ? exigences.filter((e) => e.cle !== "qualification") : exigences;
+  return { exigences: liste, renvoiReglement: renvoi || !liste.length, nbTextes: textes.length };
+}
+
+// profil : { qualifs: {rge,qualibat,qualifelec,qualipv: "verifie"|"declare"|undefined}, ca: {montant, source}|null, references: nombre, decennale: "oui"|"non"|"" }
+export function evaluerDossier(avis, profil = {}) {
+  const { exigences, renvoiReglement } = exigencesAvis(avis);
+  const lignes = exigences.map((e) => {
+    const base = { cle: e.cle, label: e.label, extrait: e.extrait };
+    const q = profil.qualifs || {};
+    if (["rge", "qualibat", "qualifelec", "qualipv"].includes(e.cle)) {
+      if (q[e.cle] === "verifie") return { ...base, statut: "ok", detail: "Vérifié : certificat actif dans la liste officielle ADEME des entreprises RGE" };
+      if (q[e.cle] === "declare") return { ...base, statut: "ok", detail: "Vous l'avez déclaré (non vérifiable automatiquement)" };
+      return { ...base, statut: "manquant", detail: e.cle === "rge" ? "Vous n'avez pas de qualification RGE" : "Vous n'avez pas indiqué cette qualification : l'avis accepte parfois un équivalent, à lire dans le règlement" };
+    }
+    if (e.cle === "qualification") {
+      const aucune = !Object.values(q).some(Boolean);
+      return aucune ? { ...base, statut: "vérifier", detail: "Une qualification est demandée et vous n'en avez indiqué aucune : voir laquelle dans le règlement" } : { ...base, statut: "ok", detail: "Vous avez indiqué au moins une qualification : à comparer avec celle demandée dans le règlement" };
+    }
+    if (e.cle === "ca") {
+      const ca = profil.ca?.montant;
+      if (!(ca > 0)) return { ...base, statut: "vérifier", detail: "Vous n'avez pas indiqué votre chiffre d'affaires" };
+      const src = profil.ca.source === "annuaire" ? "annuaire des entreprises" : "déclaré";
+      const eur = `${Math.round(ca).toLocaleString("fr-FR")} €`.replace(/[  ]/g, " ");
+      if (e.seuil) return ca >= e.seuil ? { ...base, statut: "ok", detail: `${eur} (${src}) pour un minimum cité de ${e.seuil.toLocaleString("fr-FR").replace(/[  ]/g, " ")} €` } : { ...base, statut: "manquant", detail: `${eur} (${src}) : sous le minimum cité de ${e.seuil.toLocaleString("fr-FR").replace(/[  ]/g, " ")} €` };
+      return { ...base, statut: "ok", detail: `${eur} (${src}) : l'avis demande de le déclarer, sans montant minimum lisible` };
+    }
+    if (e.cle === "references") {
+      const n = Number(profil.references);
+      return n >= 1 ? { ...base, statut: "ok", detail: `Vous avez indiqué ${n >= 3 ? "3 références comparables ou plus" : "1 à 2 références comparables"}` } : { ...base, statut: "manquant", detail: "Vous n'avez indiqué aucune référence comparable" };
+    }
+    if (e.cle === "assurance") {
+      return profil.decennale === "oui" ? { ...base, statut: "ok", detail: "Vous avez une assurance décennale (déclaré)" } : profil.decennale === "non" ? { ...base, statut: "manquant", detail: "Vous n'avez pas d'assurance décennale" } : { ...base, statut: "vérifier", detail: "Assurance non renseignée" };
+    }
+    return { ...base, statut: "vérifier", detail: "Nous ne pouvons pas le vérifier : à confirmer vous-même" };
+  });
+  if (renvoiReglement) lignes.push({ cle: "reglement", label: "Détail des exigences", extrait: "", statut: "vérifier", detail: exigences.length ? "L'avis renvoie en partie au règlement de consultation, publié sur la plateforme de l'acheteur" : "L'avis ne détaille pas ses exigences : elles sont dans le règlement de consultation, publié sur la plateforme de l'acheteur" });
+  const manquants = lignes.filter((l) => l.statut === "manquant"), aVerifier = lignes.filter((l) => l.statut === "vérifier");
+  const verdict = manquants.length
+    ? { niveau: "manque", texte: `Il vous manque : ${manquants.map((l) => l.label.toLowerCase()).join(", ")}.` }
+    : aVerifier.length
+      ? { niveau: "verifier", texte: `Rien ne vous bloque dans ce que l'avis annonce. ${aVerifier.length} point(s) à confirmer dans le règlement de consultation.` }
+      : { niveau: "ok", texte: "Vous remplissez toutes les exigences lisibles dans l'avis." };
+  return { lignes, verdict };
+}
