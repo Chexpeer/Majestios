@@ -220,3 +220,33 @@ export function ligneSuivi(avis, dossier, monDep) {
     pieces: {}
   };
 }
+
+// ───────── Fiche entreprise du candidat (public.candidate_profiles) ─────────
+/** Ligne de fiche à enregistrer : seules les qualifications DÉCLARÉES sont gardées (jamais une vérification périmée). */
+export function ligneFiche(ent, profil) {
+  const qualifs = {};
+  for (const [k, v] of Object.entries(profil?.qualifs || {})) if (v === "declare" || v === "verifie") qualifs[k] = true;
+  const montant = Number(profil?.ca?.montant);
+  const siren = String(ent?.siren || "").replace(/\s/g, "");
+  return {
+    siren: /^\d{9}$/.test(siren) ? siren : null,
+    company_name: ent?.siren ? reduire(ent.nom, 200) || null : null,
+    department: reduire(ent?.departement, 3) || null,
+    trade: reduire(ent?.metier, 80) || null,
+    qualifs,
+    revenue: Number.isFinite(montant) && montant > 0 ? Math.round(montant) : null,
+    references_level: [0, 2, 3].includes(Number(profil?.references)) ? Number(profil.references) : 0,
+    decennale: profil?.decennale === "oui" || profil?.decennale === "non" ? profil.decennale : null
+  };
+}
+/** Valeurs de départ du questionnaire à partir d'une fiche enregistrée. */
+export function depuisFiche(f) {
+  if (!f) return null;
+  return {
+    qualifs: Object.fromEntries(Object.entries(f.qualifs || {}).filter(([, v]) => v).map(([k]) => [k, "declare"])),
+    ca: f.revenue > 0 ? { montant: Number(f.revenue), source: "declare" } : null,
+    references: Number(f.references_level) || 0,
+    decennale: f.decennale || "",
+    siren: f.siren || "", departement: f.department || "", metier: f.trade || ""
+  };
+}

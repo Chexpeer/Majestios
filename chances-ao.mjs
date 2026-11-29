@@ -4,8 +4,8 @@
 // Aucune note chiffrée : seulement des éléments vérifiés, déclarés ou à vérifier. Rien n'est enregistré ni envoyé.
 // Sources : BOAMP / DILA, liste RGE de l'ADEME, annuaire des entreprises (données ouvertes), lues depuis le navigateur.
 import { METIERS_CHANTIER, SIREN_RE, entrepriseDepuisAnnuaire, departementsRegion } from "./cheexpeer-command.mjs";
-import { classerAppels, piecesAPreparer, resoudreMetier, departementAvis, evaluerDossier, ligneSuivi } from "./chances-ao-core.mjs";
-import { sessionMembre, suivre } from "./suivi-ao.mjs";
+import { classerAppels, piecesAPreparer, resoudreMetier, departementAvis, evaluerDossier, ligneSuivi, ligneFiche, depuisFiche } from "./chances-ao-core.mjs";
+import { sessionMembre, suivre, lireFiche, enregistrerFiche, effacerFiche } from "./suivi-ao.mjs";
 
 const BOAMP = "https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records";
 const CHAMPS = "idweb,id,objet,dateparution,datelimitereponse,nomacheteur,code_departement,code_departement_prestation,type_marche,descripteur_libelle,url_avis";
@@ -130,7 +130,7 @@ if (root) {
     return faits;
   };
 
-  const questions = (ent, faits) => new Promise((resolve) => {
+  const questions = (ent, faits, saved, membre) => new Promise((resolve) => {
     const box = el("form", "ao-questions"); box.noValidate = true;
     box.append(el("h3", "", "Quelques questions sur votre dossier"));
     box.append(el("p", "ao-mention", "Les appels d'offres exigent des qualifications, un chiffre d'affaires et des références : sans vos réponses, nous ne pouvons pas dire ce qui vous manque. Rien n'est enregistré."));
@@ -139,19 +139,27 @@ if (root) {
     for (const [cle, label] of [["rge", "RGE"], ["qualibat", "Qualibat"], ["qualifelec", "Qualifelec"], ["qualipv", "QualiPV / Qualit'EnR / QualiPAC"]]) {
       const lab = el("label", "ao-check"), cb = el("input"); cb.type = "checkbox"; cb.name = "q-" + cle;
       if (faits.qualifs[cle] === "verifie") { cb.checked = true; cb.disabled = true; lab.append(cb, el("span", "", `${label} (vérifié)`)); }
-      else lab.append(cb, el("span", "", label));
+      else { cb.checked = Boolean(saved?.qualifs?.[cle]); lab.append(cb, el("span", "", label)); }
       fs.append(lab);
     }
     box.append(fs);
     const ca = el("label"), caIn = el("input"); caIn.type = "number"; caIn.name = "ca"; caIn.min = "0"; caIn.step = "1000"; caIn.placeholder = "ex. 450000";
-    if (faits.ca) caIn.value = String(Math.round(faits.ca.montant));
+    if (faits.ca) caIn.value = String(Math.round(faits.ca.montant)); else if (saved?.ca) caIn.value = String(Math.round(saved.ca.montant));
     ca.append(el("span", "", "Chiffre d'affaires du dernier exercice (€)"), caIn); box.append(ca);
     const ref = el("label"), sel = el("select"); sel.name = "references";
     for (const [v, t] of [["0", "Aucune"], ["2", "1 à 2 chantiers comparables"], ["3", "3 chantiers comparables ou plus"]]) { const o = el("option", "", t); o.value = v; sel.append(o); }
+    if (saved?.references) sel.value = String(saved.references);
     ref.append(el("span", "", "Chantiers comparables réalisés ces 5 dernières années"), sel); box.append(ref);
     const dec = el("label"), sd = el("select"); sd.name = "decennale";
     for (const [v, t] of [["", "Je ne sais pas / non concerné"], ["oui", "Oui, à jour"], ["non", "Non"]]) { const o = el("option", "", t); o.value = v; sd.append(o); }
+    if (saved?.decennale) sd.value = saved.decennale;
     dec.append(el("span", "", "Assurance décennale"), sd); box.append(dec);
+    let garder = null;
+    if (membre) {
+      const lg = el("label", "ao-check"); garder = el("input"); garder.type = "checkbox"; garder.checked = Boolean(saved);
+      lg.append(garder, el("span", "", saved ? "Mettre à jour ma fiche entreprise avec ces réponses" : "Garder ces réponses dans ma fiche entreprise (pour les prochains appels d'offres)")); box.append(lg);
+      if (saved) { const ef = el("button", "ao-retirer", "Effacer ma fiche entreprise"); ef.type = "button"; ef.addEventListener("click", async () => { ef.disabled = true; try { await effacerFiche(); ef.textContent = "Fiche effacée ✔"; garder.checked = false; } catch { ef.disabled = false; ef.textContent = "Échec : réessayez"; } }); box.append(ef); }
+    }
     const go = el("button", "", "Voir les appels d'offres adaptés"); go.type = "submit"; box.append(go);
     box.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -159,15 +167,16 @@ if (root) {
       for (const cle of ["rge", "qualibat", "qualifelec", "qualipv"]) if (!qualifs[cle] && box.elements["q-" + cle].checked) qualifs[cle] = "declare";
       const montant = Number(box.elements.ca.value);
       const caFinal = montant > 0 ? { montant, source: faits.ca && Math.round(faits.ca.montant) === Math.round(montant) ? "annuaire" : "declare" } : null;
-      resolve({ qualifs, ca: caFinal, references: Number(box.elements.references.value), decennale: box.elements.decennale.value });
+      resolve({ qualifs, ca: caFinal, references: Number(box.elements.references.value), decennale: box.elements.decennale.value, garder: Boolean(garder?.checked) });
     });
     out.replaceChildren(box);
     box.querySelector("input:not([disabled]),select")?.focus();
   });
 
-  const lancer = async (ent, faits) => {
+  const lancer = async (ent, faits, saved, membre) => {
     say(`${ent.nom} · ${ent.metier} · département ${ent.departement} : quelques questions avant de chercher.`);
-    const profil = await questions(ent, faits);
+    const profil = await questions(ent, faits, saved, membre);
+    if (membre && profil.garder) { try { await enregistrerFiche(ligneFiche(ent, profil)); } catch { say("Votre fiche n'a pas pu être enregistrée ; la recherche continue.", true); } }
     say("Recherche des appels d'offres ouverts et lecture de leurs exigences…");
     out.replaceChildren();
     try {
@@ -178,9 +187,12 @@ if (root) {
       const rang = { ok: 0, verifier: 1, manque: 2 };
       evalues.sort((a, b) => rang[a.dossier.verdict.niveau] - rang[b.dossier.verdict.niveau]);
       say(`${ent.nom} · ${ent.metier} · département ${ent.departement} et région`);
-      out.replaceChildren(rendu(evalues.slice(0, 5), ent, profil, Boolean(await sessionMembre())));
+      out.replaceChildren(rendu(evalues.slice(0, 5), ent, profil, membre));
     } catch { say("La source officielle (BOAMP) ne répond pas pour le moment. Réessayez dans un instant.", true); }
   };
+
+  // Membre connecté avec une fiche : le formulaire est prérempli.
+  (async () => { if (!(await sessionMembre())) return; try { const f = depuisFiche(await lireFiche()); if (f && !form.elements.siren.value) { form.elements.siren.value = f.siren || f.metier || ""; if (!f.siren && f.departement) form.elements.dep.value = f.departement; if (f.siren || f.metier) say("Votre fiche entreprise est prête : lancez la recherche."); } } catch { /* sans fiche */ } })();
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -196,12 +208,14 @@ if (root) {
         if (!ent.departement) { say(`${ent.nom} : département introuvable dans l'annuaire.`, true); return; }
         if (!METIERS_CHANTIER[ent.naf]) { say(`${ent.nom} : activité non reconnue automatiquement. Écrivez votre métier dans le champ et indiquez votre département.`, true); return; }
         ent.metier = METIERS_CHANTIER[ent.naf].nom;
-        await lancer(ent, await verifierSiren(siren, fiche));
+        const m = Boolean(await sessionMembre()); let saved = null; if (m) { try { saved = depuisFiche(await lireFiche()); } catch { saved = null; } }
+        await lancer(ent, await verifierSiren(siren, fiche), saved, m);
       } else {
         const dep = (form.elements.dep?.value || "").trim().toUpperCase().replace(/^0+(?=\d{2})/, "");
         if (!/^(\d{2}|2[AB]|97\d)$/.test(dep)) { say("Pour chercher par métier, indiquez aussi votre département (ex. : 69).", true); return; }
         const mt = resoudreMetier(saisie); if (mt.erreur) { say(mt.erreur, true); return; }
-        await lancer({ siren: "", nom: "Votre recherche", departement: dep, effectif: null, tranche: "", ...mt }, { qualifs: {}, ca: null, notes: ["Sans SIREN, rien n'est vérifié automatiquement : tout repose sur vos réponses."] });
+        const m = Boolean(await sessionMembre()); let saved = null; if (m) { try { saved = depuisFiche(await lireFiche()); } catch { saved = null; } }
+        await lancer({ siren: "", nom: "Votre recherche", departement: dep, effectif: null, tranche: "", ...mt }, { qualifs: {}, ca: null, notes: ["Sans SIREN, rien n'est vérifié automatiquement : tout repose sur vos réponses."] }, saved, m);
       }
     } finally { bouton.disabled = false; }
   });

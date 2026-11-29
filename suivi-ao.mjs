@@ -26,3 +26,19 @@ export async function supprimerSuivi(id) {
   const { error } = await sb().from("tender_follows").delete().eq("id", id);
   if (error) throw new Error("erreur");
 }
+
+// Fiche entreprise du membre (public.candidate_profiles : une seule ligne, visible uniquement par lui).
+export async function lireFiche() {
+  const { data, error } = await sb().from("candidate_profiles").select("siren,company_name,department,trade,qualifs,revenue,references_level,decennale").maybeSingle();
+  if (error) throw new Error("erreur");
+  return data || null;
+}
+export async function enregistrerFiche(ligne) {
+  const { error } = await sb().from("candidate_profiles").upsert(ligne, { onConflict: "user_id" });
+  if (error) throw new Error("erreur");
+}
+export async function effacerFiche() {
+  const { data: s } = await sb().auth.getSession();
+  const { error } = await sb().from("candidate_profiles").delete().eq("user_id", s?.session?.user?.id);
+  if (error) throw new Error("erreur");
+}
