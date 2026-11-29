@@ -28,7 +28,7 @@ export async function executeMission(mission, { fetchImpl, now, admin, analyze }
     return { status: "passed", executor: WORKER_ID, verified_at: (now ?? new Date()).toISOString(), external_effects: false };
   }
   if (mission.mission_type === MISSION_TYPE_PROSPECTS && Number(mission.autonomy_level) === 0) {
-    return fitResult(await runProspectsMission(mission.mission_input, { fetchImpl, now }));
+    return fitResult(await runProspectsMission(mission.mission_input, { fetchImpl, now, admin }));
   }
   if (mission.mission_type === MISSION_TYPE_ANALYSE_MARCHE && Number(mission.autonomy_level) === 0) {
     return await runAnalyseMission(mission.mission_input, { fetchImpl, now });
@@ -37,7 +37,7 @@ export async function executeMission(mission, { fetchImpl, now, admin, analyze }
     return await runOpportuniteMission(mission.mission_input, { admin, fetchImpl, now });
   }
   if (mission.mission_type === MISSION_TYPE_FICHES && Number(mission.autonomy_level) === 0) {
-    return await runFichesMission(mission.mission_input, { fetchImpl, now });
+    return await runFichesMission(mission.mission_input, { fetchImpl, now, admin });
   }
   if (mission.mission_type === MISSION_TYPE_MEMOIRE && Number(mission.autonomy_level) === 0) {
     return await runMemoireMission(mission.mission_input, { analyze, now });

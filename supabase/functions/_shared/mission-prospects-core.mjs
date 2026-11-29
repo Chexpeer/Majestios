@@ -162,8 +162,8 @@ export async function annoterDistance(companies, { commune, departement, naf, no
 
 /** Coordonnées de la liste officielle des entreprises RGE de l'ADEME (décision du 29/11/2026) : téléphone, e-mail, site web, avec leur provenance.
  *  Une panne de l'ADEME n'interrompt pas la mission : les entreprises restent listées, sans coordonnées. */
-async function enrichirAdeme(entreprises, fetchImpl) {
-  const lot = await lireRgeParSirets(entreprises.map((e) => e.siret), { fetchImpl });
+async function enrichirAdeme(entreprises, fetchImpl, admin = null) {
+  const lot = await lireRgeParSirets(entreprises.map((e) => e.siret), { fetchImpl, admin });
   let trouvees = 0;
   for (const e of entreprises) {
     const c = e.siret ? lot.coordonnees.get(e.siret) : null;
@@ -178,7 +178,7 @@ async function enrichirAdeme(entreprises, fetchImpl) {
 }
 const manquantCoordonnees = (entreprises) => ["telephone", "email", "google_maps"].filter((k) => k === "google_maps" || entreprises.some((e) => !e[k]));
 
-export async function runProspectsMission(input, { fetchImpl = fetch, now = new Date(), pauseMs = 150 } = {}) {
+export async function runProspectsMission(input, { fetchImpl = fetch, now = new Date(), pauseMs = 150, admin = null } = {}) {
   const checked = validateProspectsInput(input);
   if (!checked.ok) throw Object.assign(new Error(checked.error), { code: "INVALID_INPUT" });
   const { naf, departement, limite, gagnant_siren } = checked.value;
@@ -206,7 +206,7 @@ export async function runProspectsMission(input, { fetchImpl = fetch, now = new 
     }
     const all = [...pool.values()].filter((x) => x.score <= 1).sort((a, b) => a.score - b.score || a.order - b.order).slice(0, MAX_TOUTES).map((x) => x.company);
     const ann = await annoterDistance(all, { commune: checked.value.commune_chantier, departement, naf, now, fetchImpl });
-    const ad = await enrichirAdeme(ann.entreprises, fetchImpl);
+    const ad = await enrichirAdeme(ann.entreprises, fetchImpl, admin);
     return {
       type: MISSION_TYPE_PROSPECTS,
       criteres: { naf, departement, region: region.nom, limite, toutes: true, gagnant_siren, gagnant_nom: checked.value.gagnant_nom, marche_objet: checked.value.marche_objet, commune_chantier: checked.value.commune_chantier },
@@ -227,7 +227,7 @@ export async function runProspectsMission(input, { fetchImpl = fetch, now = new 
   }
   const companies = [...pool.values()].sort((a, b) => a.score - b.score || a.order - b.order).slice(0, limite).map((x) => x.company);
   const ann = await annoterDistance(companies, { commune: checked.value.commune_chantier, departement, naf, now, fetchImpl });
-  const ad = await enrichirAdeme(ann.entreprises, fetchImpl);
+  const ad = await enrichirAdeme(ann.entreprises, fetchImpl, admin);
   return {
     type: MISSION_TYPE_PROSPECTS,
     criteres: { naf, departement, region: region.nom, limite, gagnant_siren, gagnant_nom: checked.value.gagnant_nom, marche_objet: checked.value.marche_objet, commune_chantier: checked.value.commune_chantier },
