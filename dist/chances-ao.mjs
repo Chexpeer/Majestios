@@ -211,7 +211,14 @@ if (root) {
         try { const r = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${siren}&per_page=1`); fiche = ((await r.json()).results || []).find((x) => String(x.siren) === siren); ent = entrepriseDepuisAnnuaire(fiche); } catch { ent = null; }
         if (!ent) { say("Entreprise introuvable : vérifiez le numéro SIREN.", true); return; }
         if (!ent.departement) { say(`${ent.nom} : département introuvable dans l'annuaire.`, true); return; }
-        if (!METIERS_CHANTIER[ent.naf]) { say(`${ent.nom} : activité non reconnue automatiquement. Écrivez votre métier dans le champ et indiquez votre département.`, true); return; }
+        if (!METIERS_CHANTIER[ent.naf]) {
+          say(`${ent.nom} : son activité officielle n'est pas un métier du bâtiment connu. Choisissez votre métier dans la liste.`, true);
+          const lab = document.createElement("label"), sel = document.createElement("select"), o0 = document.createElement("option");
+          lab.textContent = "Votre métier : "; o0.value = ""; o0.textContent = "— choisir —"; sel.append(o0);
+          for (const nom of [...new Set(Object.values(METIERS_CHANTIER).map((x) => x.nom))]) { const o = document.createElement("option"); o.value = nom; o.textContent = nom; sel.append(o); }
+          sel.addEventListener("change", () => { if (!sel.value) return; form.elements.siren.value = sel.value; if (ent.departement && !form.elements.dep.value) form.elements.dep.value = ent.departement; form.requestSubmit(); });
+          lab.append(sel); out.append(lab); return;
+        }
         ent.metier = METIERS_CHANTIER[ent.naf].nom;
         const m = Boolean(await sessionMembre()); let saved = null; if (m) { try { saved = depuisFiche(await lireFiche()); } catch { saved = null; } }
         await lancer(ent, await verifierSiren(siren, fiche), saved, m);
