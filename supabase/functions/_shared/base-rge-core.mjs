@@ -42,10 +42,19 @@ async function sourceId(admin) {
 }
 
 /** Avance le passage de synchronisation pendant `budgetMs`, puis rend la main (à rappeler tant que `termine` est faux). */
-export async function synchroniserRge(admin, { fetchImpl = fetch, budgetMs = 90000, taillePage = 2000, recommencer = false, now = () => Date.now() } = {}) {
+export async function synchroniserRge(admin, { fetchImpl = fetch, budgetMs = 90000, taillePage = 2000, recommencer = false, planifie = false, joursMin = 25, now = () => Date.now() } = {}) {
   const debut = now();
   const source_id = await sourceId(admin);
   let run = null;
+  if (planifie) {
+    // Appel automatique : on ne repart que s'il y a une mise à jour en cours ou si la dernière date de plus de joursMin jours.
+    const { data: enCours } = await admin.from("official_source_sync_runs").select("id").eq("source_id", source_id).eq("run_status", "running").limit(1).maybeSingle();
+    if (!enCours) {
+      const { data: src } = await admin.from("official_data_sources").select("last_successful_sync_at").eq("id", source_id).maybeSingle();
+      const derniere = src?.last_successful_sync_at ? Date.parse(src.last_successful_sync_at) : 0;
+      if (derniere && now() - derniere < joursMin * 86400000) return { termine: true, ignore: true, lignes_lues: 0, total: null, pages: 0, retirees: 0 };
+    }
+  }
   if (!recommencer) {
     const { data } = await admin.from("official_source_sync_runs").select("id, records_seen, execution_metadata")
       .eq("source_id", source_id).eq("run_status", "running").order("started_at", { ascending: false }).limit(1).maybeSingle();
