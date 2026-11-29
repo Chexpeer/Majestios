@@ -1,0 +1,23 @@
+# Chantiers privés (permis de construire) — 30/11/2026
+
+## Objectif
+Sortir du seul marché public : repérer les chantiers privés autorisés (permis de construire de locaux non résidentiels) et proposer, pour chacun, les entreprises du bon métier près du chantier, avec dirigeants, téléphones et e-mails.
+
+## Source
+SDES, base Sitadel « locaux » (jeu de données officiel, API DiDo). Seuls les permis déposés par des personnes morales sont retenus (SIREN du demandeur à 9 chiffres) : aucun particulier.
+Filtres : autorisés ou commencés (état 2 ou 5), autorisation dans les 12 derniers mois, au moins 100 m² de locaux créés. Environ 22 000 permis pour la France.
+
+## Base
+- Table `private_works_permits` (lecture interdite aux visiteurs et aux clients).
+- Source officielle `sdes_sitadel_locaux`.
+- Synchronisation : fonction `cheexpeer-chantiers-sync`, reprise possible département par département ; les permis sortis de la fenêtre de 12 mois sont retirés en fin de passage.
+- Mise à jour automatique : tâche `chantiers-prives-mensuel` (le 1er de chaque mois, 7 h–10 h UTC, toutes les 5 minutes, ignorée si une synchronisation a réussi depuis moins de 25 jours). Même mécanisme de secret que la base RGE.
+
+## Cheexpeer
+Onglet « Chantiers privés » de l'administration : filtres département, type de bâtiment, surface ; liste des permis (entreprise, SIREN, adresse, surface, date, n° de permis) ; bouton « Trouver les entreprises » qui lance la recherche existante (métier + département, entreprise du permis exclue) avec dirigeants, téléphones et e-mails (base RGE nationale). Lecture réservée à l'équipe interne (`cheexpeer_chantiers_liste`).
+
+## Correctif en cours de route
+Un lot contenant deux fois le même permis faisait échouer l'enregistrement : l'enregistrement ignore désormais les doublons.
+
+## Production
+Migrations appliquées, fonction déployée, remplissage initial par une tâche temporaire toutes les 2 minutes (retirée une fois la base complète), site publié (PR #133).
