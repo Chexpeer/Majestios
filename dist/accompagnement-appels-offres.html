@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="MajestiOS accompagne les entreprises dans la préparation et la structuration de leurs réponses aux appels d’offres."><title>Accompagnement aux appels d’offres — MajestiOS</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="rubriques-immersives.css"><link rel="stylesheet" href="majestios-identite-visuelle.css"><link rel="stylesheet" href="moteurs-compacts.css"><link rel="stylesheet" href="chances-ao.css"><link rel="stylesheet" href="charte-majestios.css"><script src="catalogue-majestios.js" defer></script><script src="rubric-search.js" defer></script>  <script src="rubriques-immersives.js" defer></script> <script src="app.js" defer></script>
   <script src="navigation-tiroirs.js" defer></script>
-  <script type="module" src="chances-ao.mjs"></script><script type="module" src="suivi-ao-page.mjs"></script>
+  <script type="module" src="chances-ao.mjs"></script><script type="module" src="suivi-ao-page.mjs"></script><script type="module" src="documents-dossier-page.mjs"></script>
 <script src="fond-aleatoire.js"></script></head>
 <body class="page-marches-publics"><header class="site-header"><a class="brand" href="index.html" aria-label="MajestiOS, accueil"><span class="brand-mark" aria-hidden="true">M</span><span>majesti<span class="brand-os">OS</span></span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Ouvrir le menu"><span></span><span></span><span></span></button><nav class="site-nav" id="site-nav" aria-label="Navigation principale"><a href="index.html">Accueil</a><a href="marches-publics.html">Marchés</a><a href="developpement-commercial.html">Développement</a><a href="reseaux-synergies.html">Réseau</a><a href="facturation-electronique.html">Solutions</a><a href="espace-membre.html">Mon espace</a></nav></header>
 <main data-fond="accompagnement-appels-offres" class="section-wrap interior-page"><div class="mj-page-head"><p class="eyebrow">EXPLORER MAJESTIOS · RUBRIQUE</p><h1>Accompagnement aux appels d’offres</h1><p class="interior-lede">Préparez vos réponses en mettant en valeur vos compétences, vos réalisations et vos références.</p></div>
@@ -21,6 +21,31 @@
   <p>Vos appels d’offres suivis et l’avancement de chaque dossier de candidature. Visible uniquement par vous.</p>
   <p data-suivi-status role="status" hidden></p>
   <div data-suivi-out></div>
+</section>
+
+<section class="floating-route-card chances-ao" id="mes-documents" aria-labelledby="mes-documents-title" hidden>
+  <h2 id="mes-documents-title">Mes documents</h2>
+  <p>Votre coffre privé : Kbis, attestations, assurances, certificats. Seul vous y avez accès ; MajestiOS ne voit que les pièces d’un dossier que vous lui envoyez. Formats PDF, JPEG ou PNG, 10 Mo au maximum.</p>
+  <form novalidate class="doc-form">
+    <label>Type de pièce<select name="kind"></select></label>
+    <label>Précision (facultatif)<input name="label" maxlength="120" autocomplete="off" placeholder="ex. exercice 2025"></label>
+    <label>Valable jusqu’au (facultatif)<input name="valid_until" type="date"></label>
+    <label>Fichier<input name="fichier" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></label>
+    <button type="submit">Déposer</button>
+  </form>
+  <p class="ao-meta" data-docs-aide></p>
+  <p data-docs-status role="status" hidden></p>
+  <div data-docs-out></div>
+</section>
+<section class="floating-route-card chances-ao" id="mes-dossiers" aria-labelledby="mes-dossiers-title" hidden>
+  <h2 id="mes-dossiers-title">Mes dossiers à soumettre</h2>
+  <p>Constituez votre dossier à votre rythme, joignez vos pièces, puis envoyez-le à MajestiOS pour étude. Tant qu’il n’est pas envoyé, vous pouvez le modifier.</p>
+  <form novalidate class="doc-form">
+    <label>Nom du dossier<input name="title" maxlength="300" autocomplete="off" placeholder="ex. Rénovation école — lot plomberie" required></label>
+    <button type="submit">Créer le dossier</button>
+  </form>
+  <p data-dos-status role="status" hidden></p>
+  <div data-dos-out></div>
 </section>
 
 <section class="interior-grid related-rubrics" aria-labelledby="related-rubrics-title"><h2 id="related-rubrics-title" class="related-rubrics-title">Pour aller plus loin</h2><a class="platform-card related-rubric-card" href="qualification-entreprises.html"><h3>Identifier les entreprises candidates <span aria-hidden="true">→</span></h3><p>Préqualifier des entreprises par codes APE/NAF et département.</p></a><a class="platform-card related-rubric-card" href="marches-publics.html"><h3>Marchés publics <span aria-hidden="true">→</span></h3><p>Repérer les consultations et leurs exigences.</p></a><a class="platform-card related-rubric-card" href="prospection-active.html"><h3>Prospection <span aria-hidden="true">→</span></h3><p>Qualifier une piste avant de décider d’agir.</p></a><a class="platform-card related-rubric-card" href="espace-membre.html"><h3>Espace membre <span aria-hidden="true">→</span></h3><p>Préparer le parcours de votre dossier.</p></a></section></main><footer class="site-footer"><div class="section-wrap">MajestiOS · Accompagnement aux appels d’offres</div></footer></body></html>

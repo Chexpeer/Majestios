@@ -57,3 +57,7 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:
 
 .ao-questions details.ao-plus{display:grid;gap:6px;margin:4px 0}.ao-questions details.ao-plus summary{cursor:pointer;font-size:14px;font-weight:600}
 .ao-questions input[type=text]{padding:10px 12px;border:1px solid #cdbf98;border-radius:10px;font:inherit;background:#fff;color:#2a2926;max-width:520px;width:100%}
+.doc-form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}
+.doc-form label{display:grid;gap:4px;font-weight:700;font-size:14px;min-width:0;flex:1 1 180px}
+.doc-form select,.doc-form input[type=date],.doc-form input[type=file]{padding:8px;border:1px solid #e8dcc0;border-radius:8px;min-width:0;max-width:100%}
+.ao-carte textarea{width:100%;box-sizing:border-box;margin:8px 0;padding:8px;border:1px solid #e8dcc0;border-radius:8px;font:inherit}

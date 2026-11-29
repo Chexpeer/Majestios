@@ -101,6 +101,12 @@
 </form>
 <p id="cx-pro-status" class="cx-status" role="status" hidden></p>
 </section>
+<section class="cx-card" id="cx-dossiers" aria-labelledby="cx-dos-title" hidden>
+<h2 id="cx-dos-title">Dossiers reçus des clients</h2>
+<p class="cx-meta">Les dossiers que vos clients ont soumis depuis leur espace, avec leurs pièces. Vous ne voyez que les dossiers envoyés, jamais les brouillons.</p>
+<p class="cx-status" data-dossiers-status role="status" hidden></p>
+<div data-dossiers-out></div>
+</section>
 <details class="cx-diag"><summary>Vérifier que Cheexpeer répond</summary>
 <span id="cx-new-title" hidden>Test</span><form id="cx-submit"><details class="cx-options"><summary>Options</summary><label>Titre<input name="title" maxlength="200" value="Diagnostic de disponibilité" required></label><label>Précision (facultatif)<textarea name="objective" rows="2" maxlength="4000"></textarea></label></details><div class="cx-actions"><button class="cx-primary" type="submit">Lancer le test</button></div></form>
 <p id="cx-submit-status" class="cx-status" role="status" hidden></p>
@@ -118,6 +124,6 @@
 </div>
 </main>
 </div>
-<script type="module" src="admin-cheexpeer.js"></script>
+<script type="module" src="admin-cheexpeer.js"></script><script type="module" src="admin-dossiers.mjs"></script>
 </body>
 </html>
