@@ -67,9 +67,20 @@ const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{
 const EMAIL_BAD = /\.(png|jpe?g|gif|svg|webp|css|js)$|^(sentry|example|votre|nom|email|prenom)@|@(sentry|example|wixpress|domain)\./i;
 const TEL_RE = /(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}/g;
 const PAGES = ["", "/contact", "/nous-contacter", "/mentions-legales"];
+const MAILS_PERSO = /@(gmail|orange|wanadoo|hotmail|outlook|live|yahoo|free|sfr|laposte|icloud|neuf|bbox)\./i;
+const racine = (h) => String(h).toLowerCase().split(".").slice(-2).join(".");
+/** Un e-mail est « de l'entreprise » s'il est sur le domaine de son site. */
+export function memeDomaine(email, host) { const d = String(email).split("@")[1] ?? ""; return !!d && racine(d) === racine(host); }
+/** Garde les e-mails du domaine du site ; à défaut, les boîtes personnelles (gmail, orange…) ; jamais ceux d'un tiers (hébergeur, éditeur du site). */
+export function filtrerEmailsSite(emails, host) {
+  const propres = emails.filter((e) => memeDomaine(e, host));
+  const retenus = propres.length ? propres : emails.filter((e) => MAILS_PERSO.test(e));
+  return retenus.slice(0, 3);
+}
 async function lireSite(site, fetchImpl) {
   const base = safeUrl(site); if (!base) return { emails: [], telephone: null };
   const emails = new Set(); let tel = null;
+  const host0 = new URL(base).hostname.replace(/^www\./, "");
   for (const path of PAGES) {
     let html;
     try {
@@ -81,11 +92,9 @@ async function lireSite(site, fetchImpl) {
     for (const m of txt.matchAll(/mailto:([^"'?\s>]+)/gi)) { const a = decodeURIComponent(m[1]).trim().toLowerCase(); if (!EMAIL_BAD.test(a)) emails.add(a); }
     for (const m of txt.replace(/<[^>]+>/g, " ").matchAll(EMAIL_RE)) { const a = m[0].toLowerCase(); if (!EMAIL_BAD.test(a)) emails.add(a); }
     if (!tel) { const t = txt.replace(/<[^>]+>/g, " ").match(TEL_RE); if (t) tel = clean(t[0], 20); }
-    if (emails.size >= 3) break;
+    if ([...emails].some((e) => memeDomaine(e, host0))) break;
   }
-  const host = new URL(base).hostname.replace(/^www\./, "");
-  const list = [...emails].sort((a, b) => (b.endsWith("@" + host) ? 1 : 0) - (a.endsWith("@" + host) ? 1 : 0)).slice(0, 3);
-  return { emails: list, telephone: tel };
+  return { emails: filtrerEmailsSite([...emails], host0), telephone: tel };
 }
 
 export async function runFichesMission(input, { fetchImpl = fetch, now = new Date(), pauseMs = 150, googleKey = globalThis.Deno?.env?.get?.("GOOGLE_MAPS_API_KEY") } = {}) {

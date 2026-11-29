@@ -40,3 +40,8 @@ Une **base nationale des entreprises par métier** (annuaire officiel + ADEME), 
 
 ## Garde-fous inchangés
 Lecture seule, autonomie 0, validation humaine obligatoire, rien d'envoyé, rien dans le CRM sans validation.
+
+## Essai réel du 29/11 (administration en ligne, chauffage, dép. 86, 30 entreprises)
+E-mails trouvés : 18 sur 30 (13 ADEME, 5 site de l'entreprise) contre 8 à 15 avant ; téléphones : 27 sur 30 (13 ADEME, 13 Google Maps, 1 site). Seules les entreprises RGE figurent à l'ADEME.
+Constat : quelques e-mails parasites venaient de la lecture du site (hébergeur ou éditeur du site, ex. webflow.com). Correction : on ne garde que les e-mails du domaine du site de l'entreprise ; à défaut, les boîtes personnelles (gmail, orange…) ; jamais ceux d'un tiers.
+Décision du propriétaire (29/11) : mise en production de la fonction, puis de l'affichage de l'adresse.

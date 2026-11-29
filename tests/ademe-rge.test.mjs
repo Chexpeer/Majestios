@@ -1,3 +1,4 @@
+import { filtrerEmailsSite, memeDomaine } from "../supabase/functions/_shared/mission-fiches-core.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { nettoyerTelephone, nettoyerEmail, classerSite, fusionnerLignes, lireRgeParSiren, lireRgeParSirets, SOURCE_ADEME } from "../supabase/functions/_shared/ademe-rge-core.mjs";
@@ -108,4 +109,11 @@ test("prospects : coordonnées ADEME ajoutées avec provenance ; l'ADEME en pann
   const panne = async (url) => url.hostname === "data.ademe.fr" ? { ok: false, status: 503 } : base(url);
   const p = await runProspectsMission({ naf: "43.22B", departement: "81", limite: 20 }, { fetchImpl: panne, pauseMs: 0 });
   assert.equal(p.nombre, 2); assert.equal(p.coordonnees_ademe.erreurs, 1); assert.ok(!p.sources.some((s) => /ADEME/.test(s)));
+});
+
+test("e-mails du site : domaine de l'entreprise d'abord, boîtes personnelles ensuite, jamais un tiers (webflow…)", () => {
+  assert.deepEqual(filtrerEmailsSite(["jade@alterna-energie.fr", "contact@webflow.com", "haulogy_contact@haulogy.net"], "www.alterna-energie.fr".replace(/^www\./, "")), ["jade@alterna-energie.fr"]);
+  assert.deepEqual(filtrerEmailsSite(["contact@webflow.com", "dupont@orange.fr"], "plomberie-x.fr"), ["dupont@orange.fr"]);
+  assert.deepEqual(filtrerEmailsSite(["contact@webflow.com"], "plomberie-x.fr"), []);
+  assert.ok(memeDomaine("a@mail.entreprise.fr", "entreprise.fr"));
 });
