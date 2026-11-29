@@ -154,6 +154,8 @@
     "chances-ao.css",
     "chances-ao.mjs",
     "chances-ao-core.mjs",
+    "suivi-ao.mjs",
+    "suivi-ao-page.mjs",
     "cube-majestios.js",
     "robots.txt",
     "sitemap.xml",

@@ -48,3 +48,9 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao :is(h3,.ao-lien){color:#2a2926!important;text-shadow:none!important}
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao .ao-lien{color:#7a5200!important;font-weight:700}
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao .ao-pastille{display:inline-block!important;width:fit-content!important;justify-self:start}
+
+.ao-statut{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px;font-weight:600}
+.ao-statut select{padding:8px 10px;border:1px solid #cdbf98;border-radius:10px;font:inherit;background:#fff;color:#2a2926}
+.ao-retirer{padding:8px 14px;border:1px solid #cdbf98;border-radius:10px;background:#fff;color:#2a2926;font:inherit;cursor:pointer}
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao :is(button.ao-retirer){color:#2a2926!important;text-shadow:none!important}
+html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao[hidden]{display:none!important}

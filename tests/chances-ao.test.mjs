@@ -118,3 +118,14 @@ test("qualification non précisée : jamais validée automatiquement", () => {
   assert.equal(d.lignes[0].statut, "vérifier");
   assert.equal(d.verdict.niveau, "verifier");
 });
+
+import { ligneSuivi, STATUTS_SUIVI } from "../chances-ao-core.mjs";
+test("ligne de suivi : repères de l'avis, verdict conservé, lien non https écarté", () => {
+  const avis = { idweb: "26-1", objet: "Travaux", nomacheteur: "Ville", code_departement: ["73", "81"], datelimitereponse: "2027-01-08T11:00:00+00:00", type_marche: ["TRAVAUX"], url_avis: "javascript:alert(1)" };
+  const l = ligneSuivi(avis, { verdict: { niveau: "manque", texte: "Il vous manque : rge." }, lignes: [{ label: "RGE", statut: "manquant", detail: "x" }] }, "81");
+  assert.equal(l.reference, "26-1"); assert.equal(l.source, "BOAMP"); assert.equal(l.department, "81");
+  assert.equal(l.deadline, "2027-01-08T11:00:00.000Z"); assert.equal(l.official_url, null);
+  assert.equal(l.verdict.niveau, "manque"); assert.equal(l.verdict.type_marche, "TRAVAUX"); assert.equal(l.verdict.lignes.length, 1);
+  assert.equal(ligneSuivi({ objet: "x" }, {}, "81"), null);
+  assert.deepEqual(Object.keys(STATUTS_SUIVI), ["suivi", "en_preparation", "depose", "abandonne"]);
+});

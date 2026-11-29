@@ -196,3 +196,27 @@ export function evaluerDossier(avis, profil = {}) {
       : { niveau: "ok", texte: "Vous remplissez toutes les exigences lisibles dans l'avis." };
   return { lignes, verdict };
 }
+
+// ───────── Suivi d'un appel d'offres (table public.tender_follows, droits par membre) ─────────
+export const STATUTS_SUIVI = Object.freeze({ suivi: "Suivi", en_preparation: "Dossier en préparation", depose: "Dossier déposé", abandonne: "Abandonné" });
+const reduire = (t, n) => String(t ?? "").trim().slice(0, n);
+/** Ligne à enregistrer pour suivre un avis : repères de l'avis + verdict et lignes du dossier au moment du suivi. */
+export function ligneSuivi(avis, dossier, monDep) {
+  const ref = reduire(avis?.idweb || avis?.id, 40);
+  if (ref.length < 3) return null;
+  const t = Date.parse(avis?.datelimitereponse ?? "");
+  return {
+    source: "BOAMP", reference: ref,
+    title: reduire(avis?.objet, 400) || "Appel d'offres sans objet renseigné",
+    buyer: reduire(avis?.nomacheteur, 200) || null,
+    department: reduire(departementAvis(avis, monDep), 3) || null,
+    deadline: Number.isFinite(t) ? new Date(t).toISOString() : null,
+    official_url: /^https:\/\//.test(avis?.url_avis || "") ? reduire(avis.url_avis, 500) : null,
+    verdict: {
+      niveau: dossier?.verdict?.niveau || "verifier", texte: reduire(dossier?.verdict?.texte, 300),
+      type_marche: reduire(Array.isArray(avis?.type_marche) ? avis.type_marche[0] : avis?.type_marche, 20),
+      lignes: (dossier?.lignes || []).slice(0, 12).map((l) => ({ label: reduire(l.label, 80), statut: l.statut, detail: reduire(l.detail, 200) }))
+    },
+    pieces: {}
+  };
+}
