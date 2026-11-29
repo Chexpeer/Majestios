@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { MAJESTIOS_SUPABASE } from "./supabase-config.js";
-import { buildAttente, compterRelances, formatActivites, ACCES_RAPIDES, dateCourte } from "./bureau-admin.mjs";
+import { buildAttente, compterRelances, formatActivites, dateCourte } from "./bureau-admin.mjs";
 const supabase=createClient(MAJESTIOS_SUPABASE.url,MAJESTIOS_SUPABASE.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const frame=document.querySelector(".admin-frame"),gate=document.querySelector("#admin-gate"),gateMessage=document.querySelector("#admin-gate-message"),workspace=document.querySelector("#admin-workspace"),sessionLabel=document.querySelector("#admin-session-label"),signOutButton=document.querySelector("#admin-signout");
 function showGate(message,signedIn=false){frame.classList.add("is-locked");workspace.hidden=true;gate.hidden=false;gateMessage.textContent=message;sessionLabel.textContent=signedIn?"Compte connecté · accès refusé":"Session non authentifiée";signOutButton.hidden=!signedIn;}
@@ -45,8 +45,6 @@ async function loadInstruments(orgId){
 
 function bureauEl(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 async function loadBureau(orgId){
- const acces=document.querySelector("#bureau-acces");acces.replaceChildren();
- for(const x of ACCES_RAPIDES){const a=bureauEl("a");a.href=x.href;a.append(bureauEl("strong","",x.titre),bureauEl("span","",x.detail));acces.append(a);}
  const [rel,ann,biz,con,opp,mem,act]=await Promise.all([
   supabase.from("crm_reminders").select("due_at").eq("organization_id",orgId).eq("state","pending").limit(500),
   supabase.rpc("moderation_queue",{p_status:"pending",p_limit:50}),

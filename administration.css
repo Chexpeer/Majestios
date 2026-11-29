@@ -13,6 +13,7 @@ a.instrument-link:hover,a.instrument-link:focus-visible{border-color:#E6C987;box
 .bureau-list li.is-urgent{border-color:#d9776a88;background:#d9776a14}
 .bureau-list li.is-ok{color:var(--green)}
 .bureau-list small{color:var(--muted);white-space:nowrap}
+.bureau-activites{grid-column:1/-1}
 .bureau-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .bureau-kpis a{display:grid;gap:4px;padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:#ffffff08;text-align:center}
 .bureau-kpis strong{font:800 28px Manrope,sans-serif;color:var(--gold2)}
