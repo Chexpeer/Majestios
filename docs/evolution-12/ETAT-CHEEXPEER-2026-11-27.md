@@ -79,3 +79,11 @@ Aucun concurrent identifié ne note des entreprises pour la sous-traitance aprè
 - Protections vérifiées sur Test (essais annulés automatiquement) : un client ne voit rien chez un autre ; il ne peut ni écrire dans un autre dossier de stockage, ni se donner le statut « complet », ni joindre la pièce d'autrui ; une pièce d'un dossier envoyé ne peut plus être supprimée ni le dossier modifié ; l'administrateur interne ne voit que les dossiers déjà envoyés (jamais les brouillons) et leurs pièces ; un non-administrateur est refusé.
 - Côté client : sections « Mes documents » et « Mes dossiers à soumettre » dans la page Accompagnement (visibles connecté). Côté administrateur : section « Dossiers reçus des clients » dans le poste de commandement (pièces, message, décision : complet / à compléter / clôturer).
 - Pas de déploiement du site tant que la migration n'est pas en production (les sections s'afficheraient sans base).
+
+## 2026-11-29 — Mises à jour de la journée (production)
+- Coffre « Mes documents » et dossiers à soumettre : migration appliquée en production (PR #123) ; sélecteur de métiers (PR #124) ; brouillon de mémoire technique activé.
+- Coordonnées ADEME (RGE) : adresse, téléphone, e-mail, site, avec la source de chaque information (PR #125 à #129). Détail : `EVOLUTION-ADEME-RGE-COORDONNEES-2026-11-29.md`.
+- Base nationale RGE dans Supabase (58 758 établissements), mise à jour automatique le 1er de chaque mois, lue en priorité par les missions (`cheexpeer-mission-run` v9, `cheexpeer-base-sync` v2). PR #130.
+- Correction des e-mails « mailto: » dupliqués ; filtre des e-mails d'hébergeur.
+- Connexion : un propriétaire ou administrateur interne arrive dans l'administration. Bureau d'administration : bloc « Accès rapides » retiré (PR #131).
+- Limites inchangées : 20 à 30 entreprises par mission, 30 fiches de contacts par mission ; la base RGE ne couvre que les entreprises RGE.
