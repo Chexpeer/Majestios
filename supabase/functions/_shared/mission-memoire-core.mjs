@@ -10,7 +10,7 @@ export function validateMemoireInput(input) {
   if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some((k) => k !== "trame")) return { ok: false, error: "Champs non reconnus." };
   const trame = clean(input.trame, MAX_TRAME_CHARS + 1);
   if (trame.length < 80 || trame.length > MAX_TRAME_CHARS) return { ok: false, error: `La trame doit faire entre 80 et ${MAX_TRAME_CHARS} caractères.` };
-  if (!/DOSSIER DE CANDIDATURE/.test(trame)) return { ok: false, error: "Collez la trame téléchargée depuis « Préparer mon dossier »." };
+  if (!/DOSSIER DE CANDIDATURE/.test(trame)) return { ok: false, error: "Importez le fichier téléchargé depuis « Préparer mon dossier »." };
   return { ok: true, value: { trame } };
 }
 
