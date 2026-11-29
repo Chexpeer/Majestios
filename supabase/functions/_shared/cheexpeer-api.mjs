@@ -2,6 +2,7 @@ import { MISSION_TYPE_PROSPECTS, validateProspectsInput } from "./mission-prospe
 import { MISSION_TYPE_ANALYSE_MARCHE, validateAnalyseInput } from "./mission-analyse-marche-core.mjs";
 import { MISSION_TYPE_OPPORTUNITE, validateOpportuniteInput } from "./mission-opportunite-core.mjs";
 import { MISSION_TYPE_FICHES, validateFichesInput } from "./mission-fiches-core.mjs";
+import { MISSION_TYPE_MEMOIRE, validateMemoireInput } from "./mission-memoire-core.mjs";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STATIC_ORIGINS = new Set(["https://majestios.com", "https://www.majestios.com", "https://majestios.vercel.app", "https://majestios-git-evolution-10-majistr.vercel.app", "https://majestios-git-evolution-12-majistr.vercel.app"]);
 
@@ -116,7 +117,7 @@ export function validateSubmissionPayload(value) {
   ]);
   if (!value || Object.keys(value).some((key) => !allowed.has(key))) return { ok: false };
   if (!isUuid(value.organization_id) ||
-      !["readiness_probe", MISSION_TYPE_PROSPECTS, MISSION_TYPE_ANALYSE_MARCHE, MISSION_TYPE_OPPORTUNITE, MISSION_TYPE_FICHES].includes(value.mission_type) ||
+      !["readiness_probe", MISSION_TYPE_PROSPECTS, MISSION_TYPE_ANALYSE_MARCHE, MISSION_TYPE_OPPORTUNITE, MISSION_TYPE_FICHES, MISSION_TYPE_MEMOIRE].includes(value.mission_type) ||
       typeof value.title !== "string" || !value.title.trim() || value.title.length > 200 ||
       (value.objective != null && (typeof value.objective !== "string" || value.objective.length > 4000)) ||
       (value.priority != null && (!Number.isInteger(value.priority) || value.priority < 1 || value.priority > 5)) ||
@@ -146,6 +147,11 @@ export function validateSubmissionPayload(value) {
   }
   if (value.mission_type === MISSION_TYPE_FICHES) {
     const checked = validateFichesInput(value.input);
+    if (!checked.ok || value.requires_approval === false) return { ok: false };
+    return { ok: true, value: { ...value, input: checked.value, requires_approval: true } };
+  }
+  if (value.mission_type === MISSION_TYPE_MEMOIRE) {
+    const checked = validateMemoireInput(value.input);
     if (!checked.ok || value.requires_approval === false) return { ok: false };
     return { ok: true, value: { ...value, input: checked.value, requires_approval: true } };
   }

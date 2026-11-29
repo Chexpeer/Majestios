@@ -51,6 +51,18 @@ export function createClient(){
     await page.goto(origin + "/admin-cheexpeer.html");
     await page.waitForSelector("#workspace:not([hidden])");
     assert.match(await page.textContent(".cx-banner-inline"), /rien n’est envoyé/);
+    { // Import du fichier « Préparer mon dossier » dans le formulaire du brouillon de mémoire technique.
+      await page.evaluate(() => { for (const c of document.querySelectorAll("[data-mission]")) c.hidden = c.dataset.mission !== "memoire"; });
+      const trame = "DOSSIER DE CANDIDATURE — trame préparée le 29 novembre 2026\n\nAppel d'offres : Rénovation école\n" + "x".repeat(90);
+      await page.setInputFiles('#cx-memoire input[type=file]', { name: "dossier-candidature.txt", mimeType: "text/plain", buffer: Buffer.from(trame, "utf8") });
+      await page.waitForFunction(() => document.querySelector('#cx-memoire textarea').value.includes("Rénovation école"));
+      await page.click("#cx-memoire button[type=submit]");
+      await page.waitForFunction(() => document.querySelector("#cx-detail:not([hidden])"));
+      const sub = calls.filter((c) => c.name === "cheexpeer-mission-submit").pop();
+      assert.equal(sub.body.mission_type, "memoire_technique"); assert.equal(sub.body.requires_approval, true); assert.match(sub.body.input.trame, /Rénovation école/);
+      calls.length = 0; approved = false;
+      await page.reload(); await page.waitForSelector("#workspace:not([hidden])");
+    }
     await page.click(".cx-diag summary");
     await page.click("#cx-submit button");
     await page.waitForSelector("#cx-detail:not([hidden])");

@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { ANNONCES_SUPABASE } from "./annonces-config.mjs";
 import { MAX_ALERTES, buildAlertFromFilters, alertRequest, countNew } from "./alertes-marches.mjs";
-import { METIERS_CHANTIER, departementsRegion, SIREN_RE, entrepriseDepuisAnnuaire, classerChantiers, buildSubmitPayload, buildDecisionPayload, buildProspectsPayload, buildAnalysePayload, buildProspectsFromAnalysis, buildOpportunitePayload, buildFichesPayload, fichesToCsv, MISSION_TYPE_FICHES, MISSION_TYPE_OPPORTUNITE, MISSION_TYPE_ANALYSE, callApi, statusLabel, APPROVAL_LABELS, MISSION_TYPE_PROSPECTS, prospectsToCsv, prospectsFilename } from "./cheexpeer-command.mjs";
+import { METIERS_CHANTIER, departementsRegion, SIREN_RE, entrepriseDepuisAnnuaire, classerChantiers, buildSubmitPayload, buildDecisionPayload, buildProspectsPayload, buildAnalysePayload, buildProspectsFromAnalysis, buildOpportunitePayload, buildFichesPayload, buildMemoirePayload, MISSION_TYPE_MEMOIRE, fichesToCsv, MISSION_TYPE_FICHES, MISSION_TYPE_OPPORTUNITE, MISSION_TYPE_ANALYSE, callApi, statusLabel, APPROVAL_LABELS, MISSION_TYPE_PROSPECTS, prospectsToCsv, prospectsFilename } from "./cheexpeer-command.mjs";
 
 // Projet cible : MajestiOS-Test (les API Cheexpeer n'existent que là). Même configuration que la relecture des annonces.
 const supabase = createClient(ANNONCES_SUPABASE.url, ANNONCES_SUPABASE.publishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -99,7 +99,7 @@ function renderMission(data) {
     detailBox.append(box);
   }
   if (m.error_summary) detailBox.append(el("p", "cx-status error", "Erreur : " + m.error_summary));
-  if ((m.mission_type === MISSION_TYPE_PROSPECTS || m.mission_type === MISSION_TYPE_ANALYSE || m.mission_type === MISSION_TYPE_OPPORTUNITE || m.mission_type === MISSION_TYPE_FICHES) && m.status === "queued") {
+  if ((m.mission_type === MISSION_TYPE_PROSPECTS || m.mission_type === MISSION_TYPE_ANALYSE || m.mission_type === MISSION_TYPE_OPPORTUNITE || m.mission_type === MISSION_TYPE_FICHES || m.mission_type === MISSION_TYPE_MEMOIRE) && m.status === "queued") {
     const run = el("div", "cx-actions"); const b = el("button", "cx-primary", "Reprendre"); b.type = "button";
     b.addEventListener("click", () => runMissions(b)); run.append(b); detailBox.append(run);
   }
@@ -107,6 +107,7 @@ function renderMission(data) {
   else if (m.mission_type === MISSION_TYPE_ANALYSE && Array.isArray(m.result?.propositions)) renderAnalyse(m.result);
   else if (m.mission_type === MISSION_TYPE_OPPORTUNITE && Array.isArray(m.result?.partenaires)) renderOpportunite(m.result);
   else if (m.mission_type === MISSION_TYPE_FICHES && Array.isArray(m.result?.fiches)) renderFiches(m.result);
+  else if (m.mission_type === MISSION_TYPE_MEMOIRE && Array.isArray(m.result?.rubriques)) renderMemoire(m.result);
   else if (m.result && Object.keys(m.result).length) detailBox.append(el("pre", "cx-result", JSON.stringify(m.result, null, 2)));
   const events = el("ul", "cx-timeline"); for (const e of data.events || []) events.append(el("li", "", `${fmt(e.occurred_at)} · ${EVENT_LABELS[e.event_type] || "Étape enregistrée"}`));
   if (events.children.length) { const d = el("details", "cx-history"); d.append(el("summary", "", "Historique des étapes"), events); detailBox.append(d); }
@@ -125,6 +126,18 @@ function addFichesButton(box, entreprises, label) {
     b.disabled = true; await launch(body, status); b.disabled = false;
   });
   actions.append(b); box.append(actions, status); return b;
+}
+function renderMemoire(r) {
+  const box = el("div", "cx-card");
+  box.append(el("p", "admin-kicker", "BROUILLON DE MÉMOIRE TECHNIQUE"), el("p", "", r.avertissement || "Brouillon à relire avant tout usage."));
+  for (const x of r.rubriques) {
+    const d = el("details", "cx-history"); d.open = true; d.append(el("summary", "", x.titre), el("p", "", x.brouillon));
+    if (x.a_completer?.length) { const u = el("ul"); for (const a of x.a_completer) u.append(el("li", "", "À compléter : " + a)); d.append(u); }
+    box.append(d);
+  }
+  const dl = el("button", "cx-primary", "Télécharger le brouillon (texte)"); dl.type = "button";
+  dl.addEventListener("click", () => { const txt = r.rubriques.map((x) => `${x.titre.toUpperCase()}\n\n${x.brouillon}\n${(x.a_completer || []).map((a) => "À compléter : " + a).join("\n")}`).join("\n\n----\n\n") + "\n\n" + (r.avertissement || ""); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = "brouillon-memoire-technique.txt"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  box.append(dl); detailBox.append(box);
 }
 function renderFiches(r) {
   const withScores = lastScores.size > 0;
@@ -358,6 +371,21 @@ analyseForm.addEventListener("submit", async (event) => {
   chainNext = auto(); chainFichesNext = false;
   await launch(body, analyseStatus);
   chainNext = false; button.disabled = false;
+});
+const memForm = $("#cx-memoire"), memStatus = $("#cx-mem-status");
+memForm?.elements.fichier?.addEventListener("change", async (e) => {
+  const f = e.target.files?.[0]; if (!f) return;
+  if (f.size > 20000) { say(memStatus, "Ce fichier est trop gros pour être une trame de dossier.", true); e.target.value = ""; return; }
+  memForm.elements.trame.value = (await f.text()).slice(0, 6000); say(memStatus, "Fichier importé : vérifiez le texte puis demandez le brouillon.");
+});
+memForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const body = buildMemoirePayload({ organizationId, trame: memForm.elements.trame.value, idempotencyKey: crypto.randomUUID() });
+  if (!body) { say(memStatus, "Importez le fichier téléchargé depuis « Préparer mon dossier » (il commence par DOSSIER DE CANDIDATURE).", true); return; }
+  const button = memForm.querySelector("button[type=submit]"); button.disabled = true;
+  chainNext = false; chainFichesNext = false;
+  await launch(body, memStatus);
+  button.disabled = false;
 });
 const oppForm = $("#cx-opp-search"), oppStatus = $("#cx-opp-status"), oppList = $("#cx-opp-list");
 oppForm.addEventListener("submit", async (event) => {

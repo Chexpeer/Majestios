@@ -66,3 +66,10 @@ Aucun concurrent identifié ne note des entreprises pour la sous-traitance aprè
 ## 2026-11-29 — Dossier guidé (étape 1)
 - Bouton « Préparer mon dossier » sur chaque appel d'offres suivi : télécharge une trame texte préremplie (identité et certifications de la fiche, exigences de l'avis avec leur état, pièces cochées, plan du mémoire technique). Ce qui est inconnu est marqué « à compléter ». Aucune IA, aucune base modifiée.
 - Reste à décider par le propriétaire : brouillon du mémoire technique par Cheexpeer (lecture seule, relu par un humain) — outil fermé tant qu'il n'est pas activé.
+
+## 2026-11-29 — Mission « brouillon de mémoire technique » (étape 2, construite, NON activée)
+- Décision du propriétaire : lancée par lui seul pour le moment (administrateurs), pas de bouton côté membre.
+- Entrée : la trame téléchargée via « Préparer mon dossier » (6 000 caractères au plus), collée dans le Centre de commande. Sortie : 8 rubriques de brouillon, ce qui manque marqué « À COMPLÉTER », avertissement de relecture. Le texte de l'avis est traité comme une donnée, jamais comme une consigne.
+- Garde-fous : autonomie 0, validation humaine toujours exigée (serveur + base), outil désactivé dans le registre, aucun envoi, échec propre si l'IA n'est pas configurée.
+- Base de TEST : migration appliquée (20261129120000). PRODUCTION : migration non appliquée, fonctions non redéployées, outil fermé. Activation = décision du propriétaire (clé IA côté serveur `CHEEXPEER_AI_API_KEY`, coût à l'appel).
+- 2026-11-29 (suite) : import du fichier « dossier-candidature.txt » dans le Centre de commande (plus de copier-coller obligatoire). PRODUCTION : migration appliquée (type autorisé, outil `memoire_technique` FERMÉ), fonction `cheexpeer-mission-submit` redéployée (v5). La fonction `cheexpeer-mission-run` n'est PAS redéployée : à faire au moment de l'activation, avec la clé IA côté serveur.
