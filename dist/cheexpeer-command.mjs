@@ -6,6 +6,7 @@ export const MISSION_TYPE_ANALYSE = "analyse_marche";
 export const MISSION_TYPE_OPPORTUNITE = "opportunite_attribution";
 export const MISSION_TYPE_FICHES = "fiches_contacts";
 export const MAX_FICHES = 30;
+export const MISSION_TYPE_MEMOIRE = "memoire_technique";
 export const MAX_RECHERCHES = 6;
 
 export const STATUS_LABELS = Object.freeze({
@@ -245,4 +246,12 @@ export function classerChantiers(marches, entreprise, now = new Date()) {
   return (marches ?? []).filter((m) => m?.contract_uid && !vus.has(m.contract_uid) && vus.add(m.contract_uid))
     .map((m) => ({ marche: m, score: noteChantier(m, entreprise, now) }))
     .sort((a, b) => b.score.note - a.score.note);
+}
+
+/** Demande de mission « brouillon de mémoire technique » : la trame téléchargée depuis « Préparer mon dossier » (9 000 caractères au plus). */
+export function buildMemoirePayload({ organizationId, trame, idempotencyKey }) {
+  const t = String(trame ?? "").replace(/\r/g, "").trim();
+  if (t.length < 80 || t.length > 6000 || !/DOSSIER DE CANDIDATURE/.test(t)) return null;
+  const titre = (t.match(/Appel d'offres : (.+)/)?.[1] || "").replace(/\s+/g, " ").trim().slice(0, 100);
+  return { organization_id: organizationId, mission_type: MISSION_TYPE_MEMOIRE, title: `Brouillon de mémoire technique${titre ? " · " + titre : ""}`.slice(0, 200), autonomy_level: 0, requires_approval: true, input: { trame: t }, idempotency_key: idempotencyKey };
 }

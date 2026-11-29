@@ -4,6 +4,7 @@ import { MISSION_TYPE_PROSPECTS, runProspectsMission } from "./mission-prospects
 import { MISSION_TYPE_ANALYSE_MARCHE, runAnalyseMission } from "./mission-analyse-marche-core.mjs";
 import { MISSION_TYPE_OPPORTUNITE, runOpportuniteMission } from "./mission-opportunite-core.mjs";
 import { MISSION_TYPE_FICHES, runFichesMission } from "./mission-fiches-core.mjs";
+import { MISSION_TYPE_MEMOIRE, runMemoireMission } from "./mission-memoire-core.mjs";
 
 export const WORKER_ID = "cheexpeer-edge-runner";
 export const MAX_RESULT_BYTES = 30 * 1024;
@@ -22,7 +23,7 @@ export function fitResult(result) {
   return { ...result, entreprises: list, nombre: list.length, reduit: true };
 }
 
-export async function executeMission(mission, { fetchImpl, now, admin } = {}) {
+export async function executeMission(mission, { fetchImpl, now, admin, analyze } = {}) {
   if (mission.mission_type === "readiness_probe" && Number(mission.autonomy_level) === 0) {
     return { status: "passed", executor: WORKER_ID, verified_at: (now ?? new Date()).toISOString(), external_effects: false };
   }
@@ -38,11 +39,14 @@ export async function executeMission(mission, { fetchImpl, now, admin } = {}) {
   if (mission.mission_type === MISSION_TYPE_FICHES && Number(mission.autonomy_level) === 0) {
     return await runFichesMission(mission.mission_input, { fetchImpl, now });
   }
+  if (mission.mission_type === MISSION_TYPE_MEMOIRE && Number(mission.autonomy_level) === 0) {
+    return await runMemoireMission(mission.mission_input, { analyze, now });
+  }
   throw Object.assign(new Error("Type de mission non pris en charge."), { code: "UNSUPPORTED_TYPE" });
 }
 
 /** Traite au plus `max` missions. Renvoie un résumé sans contenu de résultat (le résultat se lit via l'API de lecture). */
-export async function runPending(admin, { fetchImpl = fetch, max = MAX_MISSIONS_PER_CALL, now } = {}) {
+export async function runPending(admin, { fetchImpl = fetch, max = MAX_MISSIONS_PER_CALL, now, analyze } = {}) {
   const summary = { processed: [], failed: [] };
   await admin.rpc("cheexpeer_worker_dispatch_due", { p_limit: 20 });
   for (let i = 0; i < max; i++) {
@@ -51,7 +55,7 @@ export async function runPending(admin, { fetchImpl = fetch, max = MAX_MISSIONS_
     const mission = Array.isArray(claimed.data) ? claimed.data[0] : claimed.data;
     if (!mission?.mission_id) break;
     try {
-      const result = await executeMission(mission, { fetchImpl, now, admin });
+      const result = await executeMission(mission, { fetchImpl, now, admin, analyze });
       const done = await admin.rpc("cheexpeer_worker_complete_mission", { p_mission_id: mission.mission_id, p_worker_id: WORKER_ID, p_result: result });
       if (done.error || done.data !== true) throw Object.assign(new Error("Enregistrement du résultat refusé."), { code: "COMPLETE_REJECTED" });
       summary.processed.push({ mission_id: mission.mission_id, mission_type: mission.mission_type });
@@ -60,7 +64,7 @@ export async function runPending(admin, { fetchImpl = fetch, max = MAX_MISSIONS_
       await admin.rpc("cheexpeer_worker_fail_mission", {
         p_mission_id: mission.mission_id, p_worker_id: WORKER_ID, p_error_code: code,
         p_error_summary: String(error?.message ?? "Échec d'exécution").slice(0, 500),
-        p_retry_delay_seconds: code === "UNSUPPORTED_TYPE" || code === "INVALID_INPUT" ? 86400 : 120
+        p_retry_delay_seconds: code === "UNSUPPORTED_TYPE" || code === "INVALID_INPUT" || code === "AI_NOT_CONFIGURED" ? 86400 : 120
       });
       summary.failed.push({ mission_id: mission.mission_id, mission_type: mission.mission_type, code });
     }

@@ -103,3 +103,12 @@ test("Mes chantiers : région et départements voisins", () => {
   const voisin = noteChantier({ object: "plomberie", buyer_dept: "31", awarded_on: "2026-11-01" }, e, new Date("2026-11-27"));
   assert.match(voisin.criteres.find((c) => c.cle === "proximite").detail, /votre région/);
 });
+
+import { buildMemoirePayload } from "../cheexpeer-command.mjs";
+test("mission mémoire technique : seule une trame MajestiOS valide part, validation humaine exigée", () => {
+  const trame = "DOSSIER DE CANDIDATURE — trame préparée le 29 novembre 2026\n\nAppel d'offres : Rénovation école\nAcheteur : Mairie\n" + "x".repeat(80);
+  const b = buildMemoirePayload({ organizationId: "o", trame, idempotencyKey: "k" });
+  assert.equal(b.mission_type, "memoire_technique"); assert.equal(b.requires_approval, true); assert.equal(b.autonomy_level, 0); assert.match(b.title, /Rénovation école/);
+  assert.equal(buildMemoirePayload({ organizationId: "o", trame: "texte libre", idempotencyKey: "k" }), null);
+  assert.equal(buildMemoirePayload({ organizationId: "o", trame: trame + "y".repeat(6000), idempotencyKey: "k" }), null);
+});

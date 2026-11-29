@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { apiResponse, authorizeOrganizationAdmin, isAllowedOrigin, isUuid, readJsonLimited } from "../_shared/cheexpeer-api.mjs";
 import { runPending } from "../_shared/mission-runner-core.mjs";
+import { selectCheexpeerAnalyzer } from "../_shared/reputation-audit-provider.mjs";
 
 // Lance l'exécution des missions déjà validées. Réservé aux propriétaires et administrateurs internes ; aucune validation n'est contournée
 // (la réservation SQL ne prend que les missions approuvées dont l'outil est activé dans le registre).
@@ -23,7 +24,10 @@ Deno.serve(async (request: Request) => {
   const access = await authorizeOrganizationAdmin({ admin, token, organizationId: parsed.value.organization_id });
   if (!access.ok) return apiResponse(access.status, { ok: false, error: access.code }, origin, configuredOrigins);
   try {
-    const summary = await runPending(admin);
+    // IA de Cheexpeer (clé côté serveur uniquement) : absente, la mission « mémoire technique » échoue proprement.
+    let analyze;
+    try { analyze = selectCheexpeerAnalyzer({ apiKey: Deno.env.get("CHEEXPEER_AI_API_KEY") || "", model: Deno.env.get("CHEEXPEER_AI_MODEL") || "", baseUrl: Deno.env.get("CHEEXPEER_AI_BASE_URL") || "", provider: Deno.env.get("CHEEXPEER_AI_PROVIDER") || "" }) ?? undefined; } catch { analyze = undefined; }
+    const summary = await runPending(admin, { analyze });
     return apiResponse(200, { ok: true, ...summary }, origin, configuredOrigins);
   } catch {
     console.error("cheexpeer-mission-run failed");
