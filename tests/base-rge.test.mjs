@@ -88,3 +88,26 @@ test("entreprise absente d'une copie locale remplie : non RGE, sans appel direct
   const r = await lireRgeParSiren("123456789", { admin: fauxAdmin([], { total: 50000 }), fetchImpl: interdit });
   assert.equal(r, null);
 });
+
+test("appel automatique : ignoré si la dernière mise à jour est récente, lancé si elle est ancienne", async () => {
+  const faire = (derniere) => ({
+    from(t) {
+      const q = { select() { return q; }, eq() { return q; }, order() { return q; }, limit() { return q; },
+        maybeSingle: async () => (t === "official_data_sources" ? { data: { id: "S", last_successful_sync_at: derniere } } : { data: null }),
+        insert() { return { select() { return { single: async () => ({ data: { id: "R", records_seen: 0, execution_metadata: {} } }) }; } }; },
+        update() { return q; } };
+      return q;
+    },
+    rpc: async () => ({ data: 0, error: null }),
+  });
+  let appelsReseau = 0;
+  const fetchImpl = async () => { appelsReseau++; return { ok: true, json: async () => ({ total: 0, results: [] }) }; };
+  const recent = new Date(Date.now() - 3 * 86400000).toISOString();
+  const ancien = new Date(Date.now() - 40 * 86400000).toISOString();
+  const r1 = await synchroniserRge(faire(recent), { fetchImpl, planifie: true });
+  assert.equal(r1.ignore, true);
+  assert.equal(appelsReseau, 0);
+  const r2 = await synchroniserRge(faire(ancien), { fetchImpl, planifie: true });
+  assert.equal(r2.termine, true);
+  assert.equal(appelsReseau, 1);
+});
