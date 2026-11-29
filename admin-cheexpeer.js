@@ -373,10 +373,15 @@ analyseForm.addEventListener("submit", async (event) => {
   chainNext = false; button.disabled = false;
 });
 const memForm = $("#cx-memoire"), memStatus = $("#cx-mem-status");
+memForm?.elements.fichier?.addEventListener("change", async (e) => {
+  const f = e.target.files?.[0]; if (!f) return;
+  if (f.size > 20000) { say(memStatus, "Ce fichier est trop gros pour être une trame de dossier.", true); e.target.value = ""; return; }
+  memForm.elements.trame.value = (await f.text()).slice(0, 6000); say(memStatus, "Fichier importé : vérifiez le texte puis demandez le brouillon.");
+});
 memForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const body = buildMemoirePayload({ organizationId, trame: memForm.elements.trame.value, idempotencyKey: crypto.randomUUID() });
-  if (!body) { say(memStatus, "Collez la trame téléchargée depuis « Préparer mon dossier » (elle commence par DOSSIER DE CANDIDATURE).", true); return; }
+  if (!body) { say(memStatus, "Importez le fichier téléchargé depuis « Préparer mon dossier » (il commence par DOSSIER DE CANDIDATURE).", true); return; }
   const button = memForm.querySelector("button[type=submit]"); button.disabled = true;
   chainNext = false; chainFichesNext = false;
   await launch(body, memStatus);
