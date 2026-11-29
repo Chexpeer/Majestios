@@ -89,7 +89,7 @@ async function lireSite(site, fetchImpl) {
       html = (await res.text()).slice(0, 300000);
     } catch { continue; }
     const txt = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ");
-    for (const m of txt.matchAll(/mailto:([^"'?\s>]+)/gi)) { const a = decodeURIComponent(m[1]).trim().toLowerCase(); if (!EMAIL_BAD.test(a)) emails.add(a); }
+    for (const m of txt.matchAll(/mailto:([^"'?\s>]+)/gi)) { let a; try { a = decodeURIComponent(m[1]); } catch { a = m[1]; } a = (a.toLowerCase().match(EMAIL_RE) || [])[0]; if (a && !EMAIL_BAD.test(a)) emails.add(a); }
     for (const m of txt.replace(/<[^>]+>/g, " ").matchAll(EMAIL_RE)) { const a = m[0].toLowerCase(); if (!EMAIL_BAD.test(a)) emails.add(a); }
     if (!tel) { const t = txt.replace(/<[^>]+>/g, " ").match(TEL_RE); if (t) tel = clean(t[0], 20); }
     if ([...emails].some((e) => memeDomaine(e, host0))) break;
