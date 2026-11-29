@@ -36,7 +36,7 @@ async function lireAnnuaire(siren, fetchImpl) {
   const dirigeants = (Array.isArray(r.dirigeants) ? r.dirigeants : []).slice(0, 5).map((d) => (d?.type_dirigeant === "personne morale"
     ? { type: "personne morale", nom: clean(d.denomination, 120) || null, qualite: clean(d.qualite, 80) || null }
     : { type: "personne physique", nom: [clean(d?.prenoms, 60).split(" ")[0], clean(d?.nom, 60)].filter(Boolean).join(" ") || null, qualite: clean(d?.qualite, 80) || null }));
-  return { nom: clean(r.nom_complet, 140) || null, dirigeants, siret_siege: /^\d{14}$/.test(String(r.siege?.siret ?? "")) ? String(r.siege.siret) : null };
+  return { nom: clean(r.nom_complet, 140) || null, dirigeants, siret_siege: /^\d{14}$/.test(String(r.siege?.siret ?? "")) ? String(r.siege.siret) : null, adresse_siege: clean(r.siege?.adresse, 200) || null };
 }
 
 /** Recherche Google Places (identifiant, nom, adresse, lien, site web, téléphone). Correspondance vérifiée sur le code postal ou la commune. */
@@ -93,9 +93,9 @@ export async function runFichesMission(input, { fetchImpl = fetch, now = new Dat
   if (!checked.ok) throw Object.assign(new Error(checked.error), { code: "INVALID_INPUT" });
   const fiches = [];
   for (const e of checked.value.entreprises) {
-    const fiche = { siren: e.siren, nom: e.nom, commune: e.commune, dirigeants: [], ademe: { statut: "non cherché" }, google: { statut: googleKey ? "non cherché" : "clé Google absente" }, sources: [] };
+    const fiche = { siren: e.siren, nom: e.nom, commune: e.commune, adresse: null, adresse_source: null, dirigeants: [], ademe: { statut: "non cherché" }, google: { statut: googleKey ? "non cherché" : "clé Google absente" }, sources: [] };
     let siretSiege = null;
-    try { const a = await lireAnnuaire(e.siren, fetchImpl); if (a) { fiche.dirigeants = a.dirigeants; fiche.nom = fiche.nom || a.nom; siretSiege = a.siret_siege; fiche.sources.push("annuaire officiel (registre)"); fiche.source_url = "https://annuaire-entreprises.data.gouv.fr/entreprise/" + e.siren; } } catch { fiche.annuaire_erreur = true; }
+    try { const a = await lireAnnuaire(e.siren, fetchImpl); if (a) { fiche.dirigeants = a.dirigeants; fiche.nom = fiche.nom || a.nom; siretSiege = a.siret_siege; if (a.adresse_siege) { fiche.adresse = a.adresse_siege; fiche.adresse_source = "annuaire officiel (registre)"; } fiche.sources.push("annuaire officiel (registre)"); fiche.source_url = "https://annuaire-entreprises.data.gouv.fr/entreprise/" + e.siren; } } catch { fiche.annuaire_erreur = true; }
     // 1) ADEME (liste des entreprises RGE) : première source de téléphone, e-mail et site web.
     fiche.site_web = null; fiche.site_source = null; fiche.telephone = null; fiche.telephone_source = null; fiche.emails = []; fiche.email_source = null;
     try {
@@ -103,14 +103,16 @@ export async function runFichesMission(input, { fetchImpl = fetch, now = new Dat
       if (!r) fiche.ademe = { statut: "non trouvé (entreprise absente de la liste RGE)" };
       else {
         fiche.ademe = { statut: "trouvé", siret: r.siret, fiche_qualitenr: r.fiche_qualitenr ?? null };
+        if (r.adresse) { fiche.adresse = [r.adresse, r.code_postal, r.commune].filter(Boolean).join(" "); fiche.adresse_source = SOURCE_ADEME; }
+        if (r.nom && !fiche.nom) fiche.nom = r.nom;
         if (r.telephone) { fiche.telephone = r.telephone; fiche.telephone_source = SOURCE_ADEME; }
         if (r.email) { fiche.emails = [r.email]; fiche.email_source = SOURCE_ADEME; }
         if (r.site_web) { fiche.site_web = r.site_web; fiche.site_source = SOURCE_ADEME; }
         if (r.telephone || r.email || r.site_web) fiche.sources.push(SOURCE_ADEME_LONGUE);
       }
     } catch { fiche.ademe = { statut: "ADEME indisponible" }; }
-    // 2) Google Maps : seulement si une information manque encore.
-    const manque = !fiche.telephone || !fiche.emails.length || !fiche.site_web;
+    // 2) Google Maps : seulement si le téléphone ou l'e-mail manque encore (le site web n'est pas prioritaire, décision du 29/11).
+    const manque = !fiche.telephone || !fiche.emails.length;
     if (googleKey && manque) { try { fiche.google = await chercherLieu({ ...e, nom: fiche.nom }, googleKey, fetchImpl); if (fiche.google.lien_google_maps) fiche.sources.push("Google Maps"); } catch { fiche.google = { statut: "erreur Google" }; } }
     else if (googleKey) fiche.google = { statut: "non nécessaire (coordonnées complètes via l'ADEME)" };
     if (!fiche.site_web && fiche.google?.site_web) { fiche.site_web = fiche.google.site_web; fiche.site_source = "Google Maps"; }

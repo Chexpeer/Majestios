@@ -5,7 +5,7 @@ import { runFichesMission } from "../supabase/functions/_shared/mission-fiches-c
 import { runProspectsMission } from "../supabase/functions/_shared/mission-prospects-core.mjs";
 
 const SIREN = "878676063", SIRET = "87867606300018";
-const ligne = (extra = {}) => ({ nom_entreprise: "REGIESOLAIRE", telephone: "05 49 11 36 80", email: "Contact@RegieSolaire.fr", site_internet: "http://www.regiesolaire.fr", siret: SIRET, code_postal: "86550", commune: "MIGNALOUX", ...extra });
+const ligne = (extra = {}) => ({ nom_entreprise: "REGIESOLAIRE", adresse: "98 RUE DES ARTISANS", telephone: "05 49 11 36 80", email: "Contact@RegieSolaire.fr", site_internet: "http://www.regiesolaire.fr", siret: SIRET, code_postal: "86550", commune: "MIGNALOUX", ...extra });
 const json = (results) => ({ ok: true, json: async () => ({ results }) });
 
 test("nettoyage : téléphone, e-mail, et site (la fiche Qualit'EnR n'est pas un site d'entreprise)", () => {
@@ -63,19 +63,26 @@ test("fiches : l'ADEME suffit → ni Google ni lecture de site, provenance ADEME
   assert.equal(fi.telephone, "05 49 11 36 80"); assert.equal(fi.telephone_source, SOURCE_ADEME);
   assert.deepEqual(fi.emails, ["contact@regiesolaire.fr"]); assert.equal(fi.email_source, SOURCE_ADEME);
   assert.equal(fi.site_web, "http://www.regiesolaire.fr/"); assert.equal(fi.site_source, SOURCE_ADEME);
+  assert.equal(fi.adresse, "98 RUE DES ARTISANS 86550 MIGNALOUX"); assert.equal(fi.adresse_source, SOURCE_ADEME);
   assert.ok(!f.appels.includes("places.googleapis.com"), "Google non appelé");
   assert.ok(!f.appels.includes("www.regiesolaire.fr"), "site non lu");
   assert.ok(fi.sources.some((s) => /ADEME/.test(s))); assert.deepEqual(r.manquant, []);
 });
 
-test("fiches : fiche Qualit'EnR = pas un site, jamais lue ; Google ne complète que le site manquant", async () => {
-  const f = reseau({ rge: [ligne({ site_internet: "https://www.qualit-enr.org/entreprises/regie" })], google: { id: "p1", displayName: { text: "Regie Solaire" }, formattedAddress: "98 rue des artisans 86550 Mignaloux", websiteUri: "https://www.regiesolaire.fr", nationalPhoneNumber: "09 99 99 99 99" } });
+test("fiches : fiche Qualit'EnR = pas un site, jamais lue ; le site manquant ne déclenche pas Google (priorité aux coordonnées)", async () => {
+  const f = reseau({ rge: [ligne({ site_internet: "https://www.qualit-enr.org/entreprises/regie" })], google: { id: "p1", displayName: { text: "Regie Solaire" }, formattedAddress: "86550 Mignaloux", websiteUri: "https://www.regiesolaire.fr" } });
   const r = await runFichesMission({ entreprises: [{ siren: SIREN, nom: "REGIE SOLAIRE", commune: "MIGNALOUX", code_postal: "86550" }] }, { fetchImpl: f, pauseMs: 0, googleKey: "cle" });
   const fi = r.fiches[0];
-  assert.ok(!f.appels.includes("www.qualit-enr.org"));
+  assert.ok(!f.appels.includes("www.qualit-enr.org")); assert.ok(!f.appels.includes("places.googleapis.com"));
   assert.equal(fi.ademe.fiche_qualitenr, "https://www.qualit-enr.org/entreprises/regie");
-  assert.equal(fi.telephone, "05 49 11 36 80", "le téléphone ADEME n'est pas écrasé par Google");
-  assert.equal(fi.site_web, "https://www.regiesolaire.fr/"); assert.equal(fi.site_source, "Google Maps");
+  assert.equal(fi.site_web, null); assert.equal(fi.telephone, "05 49 11 36 80"); assert.deepEqual(fi.emails, ["contact@regiesolaire.fr"]);
+});
+
+test("fiches : téléphone manquant chez l'ADEME → Google le complète, la provenance le dit, l'e-mail ADEME reste", async () => {
+  const f = reseau({ rge: [ligne({ telephone: "" })], google: { id: "p1", displayName: { text: "Regie Solaire" }, formattedAddress: "86550 Mignaloux", nationalPhoneNumber: "09 99 99 99 99" } });
+  const r = await runFichesMission({ entreprises: [{ siren: SIREN, nom: "REGIE SOLAIRE", commune: "MIGNALOUX", code_postal: "86550" }] }, { fetchImpl: f, pauseMs: 0, googleKey: "cle" });
+  const fi = r.fiches[0];
+  assert.equal(fi.telephone, "09 99 99 99 99"); assert.equal(fi.telephone_source, "Google Maps"); assert.equal(fi.email_source, SOURCE_ADEME);
 });
 
 test("fiches : entreprise absente de la liste RGE ou ADEME en panne → Google puis site, comme avant", async () => {

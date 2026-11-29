@@ -14,9 +14,13 @@ Constat du 29/11 (extraction jointe par le propriétaire, `entreprises_PV_PAC_el
 1. **Le champ « site internet » n'est pas toujours le site de l'entreprise.** Sur 16 458 valeurs, **10 450 sont un lien vers la fiche de l'annuaire Qualit'EnR** (`qualit-enr.org/entreprises/…`) ; seuls 6 008 sont de vrais sites d'entreprise. Règle : un lien `qualit-enr.org` s'affiche comme « fiche Qualit'EnR (ADEME) », jamais comme « site web » ; il n'est pas lu pour y chercher des e-mails (l'e-mail ADEME est déjà là) et ne sert pas de site à Google/lecture de site.
 2. **Les e-mails sont en grande partie des boîtes personnelles** (gmail, orange, wanadoo, hotmail… : plus de la moitié). Règle : conserver la provenance « ADEME » et classer l'e-mail « générique » ou « nominatif » comme prévu dans la fiche de la mission (proposition déjà validée : génériques par défaut). Le volet juridique reste géré par le propriétaire.
 
+## Priorités précisées par le propriétaire (29/11, après-midi)
+Ce qui compte : **nom, téléphone, e-mail, adresse**. Le **site web n'est pas urgent**.
+Conséquences : l'adresse de l'établissement est reprise de l'ADEME (sinon du registre officiel) avec sa provenance ; Google Maps n'est appelé **que si le téléphone ou l'e-mail manque** (un site web manquant ne déclenche plus rien) ; l'écran affiche une colonne « Adresse ».
+
 ## Ordre des sources (par entreprise)
 1. **ADEME** (par SIRET) : téléphone, e-mail, site web (si vrai site).
-2. **Google Maps** : seulement pour ce qui manque (téléphone, site web), pour les entreprises sans ligne ADEME ou avec un champ vide.
+2. **Google Maps** : seulement pour ce qui manque (téléphone ou e-mail ; le site web seul ne déclenche pas Google), pour les entreprises sans ligne ADEME ou avec un champ vide.
 3. **Lecture du site web** : seulement pour l'e-mail ou le téléphone qui manquent encore, sur un vrai site d'entreprise.
 Une entreprise non RGE n'a pas de ligne ADEME : le comportement actuel (Google puis site) continue, inchangé.
 

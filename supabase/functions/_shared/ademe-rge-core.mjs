@@ -18,6 +18,7 @@ const CHAMPS = {
   telephone: ["telephone", "tel", "numero_telephone"],
   email: ["email", "courriel", "mail"],
   site: ["site_internet", "site_web", "siteweb", "site"],
+  adresse: ["adresse", "adresse_postale"],
   cp: ["code_postal", "cp"],
   commune: ["commune", "ville"],
 };
@@ -49,8 +50,9 @@ export function fusionnerLignes(lignes) {
   for (const l of Array.isArray(lignes) ? lignes : []) {
     const siret = lire(l, CHAMPS.siret).replace(/\s/g, "");
     if (!SIRET.test(siret)) continue;
-    const cur = par.get(siret) ?? { siret, nom: "", telephone: null, email: null, site_web: null, fiche_qualitenr: null, code_postal: "", commune: "" };
+    const cur = par.get(siret) ?? { siret, nom: "", adresse: "", telephone: null, email: null, site_web: null, fiche_qualitenr: null, code_postal: "", commune: "" };
     cur.nom ||= lire(l, CHAMPS.nom);
+    cur.adresse ||= lire(l, CHAMPS.adresse);
     cur.telephone ||= nettoyerTelephone(lire(l, CHAMPS.telephone));
     cur.email ||= nettoyerEmail(lire(l, CHAMPS.email));
     const s = classerSite(lire(l, CHAMPS.site));
@@ -61,7 +63,7 @@ export function fusionnerLignes(lignes) {
   return par;
 }
 
-const SELECT = "siret,nom_entreprise,telephone,email,site_internet,code_postal,commune";
+const SELECT = "siret,nom_entreprise,adresse,telephone,email,site_internet,code_postal,commune";
 async function interroger(qs, size, fetchImpl) {
   const url = new URL(BASE); url.searchParams.set("qs", qs); url.searchParams.set("size", String(size)); url.searchParams.set("select", SELECT);
   const res = await fetchImpl(url, { signal: AbortSignal.timeout(12000), headers: { Accept: "application/json" } });
