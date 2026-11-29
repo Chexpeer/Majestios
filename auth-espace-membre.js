@@ -272,6 +272,15 @@ if (form && config?.url && config?.publishableKey) {
       return;
     }
     if (session.user.email) pendingEmail = session.user.email;
+    // Propriétaire ou administrateur interne : tout se passe dans l'interface admin, jamais dans l'espace membre.
+    try {
+      const { data: mem } = await supabase.from("organization_members").select("organization_id, role").eq("user_id", session.user.id).limit(100);
+      const admins = (mem || []).filter((m) => ["owner", "admin"].includes(m.role)).map((m) => m.organization_id);
+      if (admins.length) {
+        const { data: orgs } = await supabase.from("organizations").select("id, kind").in("id", admins);
+        if ((orgs || []).some((o) => o.kind === "internal")) { window.location.replace("administration.html"); return; }
+      }
+    } catch { /* en cas de doute, on reste sur l'espace membre */ }
     const { data, error } = await supabase
       .from("organization_members")
       .select("organization_id")
