@@ -79,6 +79,9 @@ async function ouvrir(browser, origin, connecte, garder = false) {
       await page.waitForFunction(() => window.__calls.some((c) => c[0] === "update" && c[2].pieces));
       const maj = await page.evaluate(() => window.__calls.filter((c) => c[0] === "update").map((c) => c[2]));
       assert.ok(maj.some((m) => m.status === "en_preparation")); assert.ok(maj.some((m) => m.pieces && Object.values(m.pieces).includes(true)));
+      { const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#suivi-ao button:has-text('Préparer mon dossier')")]);
+        assert.equal(dl.suggestedFilename(), "dossier-candidature.txt");
+        const txt = require("fs").readFileSync(await dl.path(), "utf8"); assert.match(txt, /DOSSIER DE CANDIDATURE/); assert.match(txt, /Travaux de plomberie école/); assert.match(txt, /MÉMOIRE TECHNIQUE/); }
       await page.click("#suivi-ao button:has-text('Ne plus suivre')");
       await page.waitForFunction(() => /ne suivez aucun appel/.test(document.querySelector("[data-suivi-status]").textContent));
       assert.deepEqual(errors, []); await page.context().close(); }

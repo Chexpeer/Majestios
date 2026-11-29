@@ -1,6 +1,6 @@
 // « Mes appels d'offres suivis » : visible seulement pour un membre connecté. Statut du dossier et pièces prêtes, enregistrés pour ce membre.
-import { piecesAPreparer, STATUTS_SUIVI } from "./chances-ao-core.mjs";
-import { sessionMembre, listerSuivis, majSuivi, supprimerSuivi } from "./suivi-ao.mjs";
+import { piecesAPreparer, STATUTS_SUIVI, dossierCandidature, depuisFiche } from "./chances-ao-core.mjs";
+import { sessionMembre, listerSuivis, majSuivi, supprimerSuivi, lireFiche } from "./suivi-ao.mjs";
 
 const root = document.querySelector("#suivi-ao");
 if (root) {
@@ -35,6 +35,14 @@ if (root) {
     dp.append(ul); li.append(dp);
     const actions = el("p", "ao-actions");
     if (/^https:\/\//.test(s.official_url || "")) { const a = el("a", "ao-lien", "Voir l'avis officiel"); a.href = s.official_url; a.target = "_blank"; a.rel = "noopener noreferrer"; actions.append(a); }
+    const dos = el("button", "ao-lien", "Préparer mon dossier"); dos.type = "button";
+    dos.addEventListener("click", async () => {
+      let profil = null; try { profil = depuisFiche(await lireFiche()); } catch { /* sans fiche : la trame signale ce qui manque */ }
+      const texte = dossierCandidature({ ...s, pieces }, profil);
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([texte], { type: "text/plain;charset=utf-8" })); a.download = "dossier-candidature.txt"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      say(profil ? "Trame téléchargée, préremplie avec votre fiche entreprise." : "Trame téléchargée. Sans fiche entreprise, les informations sont à compléter.");
+    });
+    actions.append(dos);
     const del = el("button", "ao-retirer", "Ne plus suivre"); del.type = "button";
     del.addEventListener("click", async () => { del.disabled = true; try { await supprimerSuivi(s.id); li.remove(); if (!out.querySelector("li")) say("Vous ne suivez aucun appel d'offres pour le moment."); } catch { del.disabled = false; say("Le retrait n'a pas pu être enregistré."); } });
     actions.append(del); li.append(actions);

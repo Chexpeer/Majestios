@@ -62,3 +62,7 @@ Aucun concurrent identifié ne note des entreprises pour la sous-traitance aprè
 - Le questionnaire de « Les appels d'offres faits pour vous » ne se limite plus au RGE : 14 certifications courantes (RGE, Qualibat, Qualifelec, QualiPV, ISO 9001/14001/45001, MASE, amiante, CACES, habilitations électriques, Qualiopi, OPQIBI, FNTP) + un champ libre « autre certification, norme ou agrément ».
 - Les ISO demandées par un avis sont détectées quel que soit leur numéro. Tout ce qui est déclaré reste signalé « déclaré, non vérifiable » ; seul le RGE (ADEME) est vérifié.
 - Table `candidate_profiles` créée en production (RLS, une fiche par membre).
+
+## 2026-11-29 — Dossier guidé (étape 1)
+- Bouton « Préparer mon dossier » sur chaque appel d'offres suivi : télécharge une trame texte préremplie (identité et certifications de la fiche, exigences de l'avis avec leur état, pièces cochées, plan du mémoire technique). Ce qui est inconnu est marqué « à compléter ». Aucune IA, aucune base modifiée.
+- Reste à décider par le propriétaire : brouillon du mémoire technique par Cheexpeer (lecture seule, relu par un humain) — outil fermé tant qu'il n'est pas activé.
