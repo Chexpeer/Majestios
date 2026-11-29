@@ -4,7 +4,8 @@
 // Aucune note chiffrée : seulement des éléments vérifiés, déclarés ou à vérifier. Rien n'est enregistré ni envoyé.
 // Sources : BOAMP / DILA, liste RGE de l'ADEME, annuaire des entreprises (données ouvertes), lues depuis le navigateur.
 import { METIERS_CHANTIER, SIREN_RE, entrepriseDepuisAnnuaire, departementsRegion } from "./cheexpeer-command.mjs";
-import { classerAppels, piecesAPreparer, resoudreMetier, departementAvis, evaluerDossier } from "./chances-ao-core.mjs";
+import { classerAppels, piecesAPreparer, resoudreMetier, departementAvis, evaluerDossier, ligneSuivi } from "./chances-ao-core.mjs";
+import { sessionMembre, suivre } from "./suivi-ao.mjs";
 
 const BOAMP = "https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records";
 const CHAMPS = "idweb,id,objet,dateparution,datelimitereponse,nomacheteur,code_departement,code_departement_prestation,type_marche,descripteur_libelle,url_avis";
@@ -55,7 +56,7 @@ if (root) {
     } catch { /* les exigences resteront « à vérifier » */ }
   };
 
-  const rendu = (top, ent, profil) => {
+  const rendu = (top, ent, profil, membre) => {
     const frag = document.createDocumentFragment(), ul = el("ul", "ao-liste");
     for (const { avis: a, dossier, jours } of top) {
       const li = el("li", "ao-carte"), tete = el("div", "ao-tete");
@@ -81,8 +82,21 @@ if (root) {
       pie.append(liste, el("p", "ao-mention", "Liste habituelle : le règlement de consultation de l'avis fait foi. Cochez au fur et à mesure (rien n'est enregistré)."));
       const actions = el("p", "ao-actions");
       if (/^https:\/\//.test(a.url_avis || "")) { const v = el("a", "ao-lien", "Voir l'avis officiel"); v.href = a.url_avis; v.target = "_blank"; v.rel = "noopener noreferrer"; actions.append(v); }
-      const c = el("a", "button-primary", "Être accompagné : créer mon espace");
-      c.href = `espace-membre.html?ao=${encodeURIComponent(String(a.idweb || a.id || "").slice(0, 40))}#creation`; actions.append(c);
+      if (membre) {
+        const b = el("button", "button-primary", "Suivre cet appel d'offres"); b.type = "button";
+        const info = el("span", "ao-mention", "");
+        b.addEventListener("click", async () => {
+          const ligne = ligneSuivi(a, dossier, ent.departement);
+          if (!ligne) return;
+          b.disabled = true;
+          try { await suivre(ligne); b.textContent = "Suivi ✔"; info.textContent = " Retrouvez-le dans « Mes appels d'offres suivis », en bas de page."; document.dispatchEvent(new CustomEvent("mj-suivi-change")); }
+          catch (e) { b.disabled = false; info.textContent = e.message === "limite" ? " Vous suivez déjà 30 appels d'offres : retirez-en un d'abord." : " Le suivi n'a pas pu être enregistré. Réessayez dans un instant."; }
+        });
+        actions.append(b, info);
+      } else {
+        const c = el("a", "button-primary", "Être accompagné : créer mon espace");
+        c.href = `espace-membre.html?retour=accompagnement&ao=${encodeURIComponent(String(a.idweb || a.id || "").slice(0, 40))}#creation`; actions.append(c);
+      }
       li.append(det, pie, actions); ul.append(li);
     }
     frag.append(ul, el("p", "ao-mention", "Aucune note chiffrée : chaque ligne est vérifiée (source officielle), déclarée par vous, ou à vérifier. Le verdict ne prédit pas l'attribution du marché."));
@@ -164,7 +178,7 @@ if (root) {
       const rang = { ok: 0, verifier: 1, manque: 2 };
       evalues.sort((a, b) => rang[a.dossier.verdict.niveau] - rang[b.dossier.verdict.niveau]);
       say(`${ent.nom} · ${ent.metier} · département ${ent.departement} et région`);
-      out.replaceChildren(rendu(evalues.slice(0, 5), ent, profil));
+      out.replaceChildren(rendu(evalues.slice(0, 5), ent, profil, Boolean(await sessionMembre())));
     } catch { say("La source officielle (BOAMP) ne répond pas pour le moment. Réessayez dans un instant.", true); }
   };
 

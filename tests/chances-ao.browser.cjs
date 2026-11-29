@@ -70,7 +70,7 @@ const jour = (n) => new Date(Date.now() + n * 86400000).toISOString();
     assert.ok((await page.$$(".ao-carte:first-child .ao-pieces input[type=checkbox]")).length >= 8);
     const hrefs = await page.$$eval(".ao-carte a", (a) => a.map((x) => x.getAttribute("href")));
     assert.ok(hrefs.includes("https://www.boamp.fr/avis/detail/26-1"));
-    assert.ok(hrefs.includes("espace-membre.html?ao=26-1#creation"));
+    assert.ok(hrefs.includes("espace-membre.html?retour=accompagnement&ao=26-1#creation"));
     assert.ok(!hrefs.some((h) => /^javascript:/.test(h)), "lien non https refusé");
     // Métier + département : rien n'est vérifié, l'absence de qualification est signalée.
     boampUrls = [];
