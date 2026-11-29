@@ -1,6 +1,7 @@
 // Mission Cheexpeer n°1 « prospects de sous-traitance » : règles pures et appel à l'annuaire officiel.
 // Lecture seule : aucun envoi, aucune écriture métier. Spécification : docs/evolution-12/MISSION-CHEEXPEER-PROSPECTS-SOUS-TRAITANCE-2026-11-22.md
 import { localiserCommune } from "./mission-chantier-core.mjs";
+import { lireRgeParSirets, SOURCE_ADEME, SOURCE_ADEME_LONGUE } from "./ademe-rge-core.mjs";
 import { scoreCompanies, distanceKm, paliersPourNafs } from "./mission-score-core.mjs";
 export const MISSION_TYPE_PROSPECTS = "prospects_sous_traitance";
 export const COMPANIES_URL = "https://recherche-entreprises.api.gouv.fr/search";
@@ -159,6 +160,24 @@ export async function annoterDistance(companies, { commune, departement, naf, no
   return { entreprises: out, chantier, repartition };
 }
 
+/** Coordonnées de la liste officielle des entreprises RGE de l'ADEME (décision du 29/11/2026) : téléphone, e-mail, site web, avec leur provenance.
+ *  Une panne de l'ADEME n'interrompt pas la mission : les entreprises restent listées, sans coordonnées. */
+async function enrichirAdeme(entreprises, fetchImpl) {
+  const lot = await lireRgeParSirets(entreprises.map((e) => e.siret), { fetchImpl });
+  let trouvees = 0;
+  for (const e of entreprises) {
+    const c = e.siret ? lot.coordonnees.get(e.siret) : null;
+    if (!c) continue;
+    if (c.telephone) e.telephone = c.telephone;
+    if (c.email) e.email = c.email;
+    if (c.site_web) e.site_web = c.site_web;
+    if (c.fiche_qualitenr) e.fiche_qualitenr = c.fiche_qualitenr;
+    if (c.telephone || c.email || c.site_web) { e.coordonnees_source = SOURCE_ADEME; trouvees++; }
+  }
+  return { trouvees, erreurs: lot.erreurs };
+}
+const manquantCoordonnees = (entreprises) => ["telephone", "email", "google_maps"].filter((k) => k === "google_maps" || entreprises.some((e) => !e[k]));
+
 export async function runProspectsMission(input, { fetchImpl = fetch, now = new Date(), pauseMs = 150 } = {}) {
   const checked = validateProspectsInput(input);
   if (!checked.ok) throw Object.assign(new Error(checked.error), { code: "INVALID_INPUT" });
@@ -187,12 +206,14 @@ export async function runProspectsMission(input, { fetchImpl = fetch, now = new 
     }
     const all = [...pool.values()].filter((x) => x.score <= 1).sort((a, b) => a.score - b.score || a.order - b.order).slice(0, MAX_TOUTES).map((x) => x.company);
     const ann = await annoterDistance(all, { commune: checked.value.commune_chantier, departement, naf, now, fetchImpl });
+    const ad = await enrichirAdeme(ann.entreprises, fetchImpl);
     return {
       type: MISSION_TYPE_PROSPECTS,
       criteres: { naf, departement, region: region.nom, limite, toutes: true, gagnant_siren, gagnant_nom: checked.value.gagnant_nom, marche_objet: checked.value.marche_objet, commune_chantier: checked.value.commune_chantier },
       chantier: ann.chantier, repartition_distance: ann.repartition,
       nombre: all.length, entreprises: ann.entreprises, plafond_atteint: all.length >= MAX_TOUTES,
-      manquant: ["telephone", "email", "google_maps"], sources: [SOURCE_NAME], genere_le: now.toISOString(), effets_externes: false
+      coordonnees_ademe: ad,
+      manquant: manquantCoordonnees(ann.entreprises), sources: ad.trouvees ? [SOURCE_NAME, SOURCE_ADEME_LONGUE] : [SOURCE_NAME], genere_le: now.toISOString(), effets_externes: false
     };
   }
   const inDeptCount = () => [...pool.values()].filter((x) => x.score <= 1).length;
@@ -206,14 +227,16 @@ export async function runProspectsMission(input, { fetchImpl = fetch, now = new 
   }
   const companies = [...pool.values()].sort((a, b) => a.score - b.score || a.order - b.order).slice(0, limite).map((x) => x.company);
   const ann = await annoterDistance(companies, { commune: checked.value.commune_chantier, departement, naf, now, fetchImpl });
+  const ad = await enrichirAdeme(ann.entreprises, fetchImpl);
   return {
     type: MISSION_TYPE_PROSPECTS,
     criteres: { naf, departement, region: region.nom, limite, gagnant_siren, gagnant_nom: checked.value.gagnant_nom, marche_objet: checked.value.marche_objet, commune_chantier: checked.value.commune_chantier },
     chantier: ann.chantier, repartition_distance: ann.repartition,
     nombre: companies.length,
     entreprises: ann.entreprises,
-    manquant: ["telephone", "email", "google_maps"],
-    sources: [SOURCE_NAME],
+    coordonnees_ademe: ad,
+    manquant: manquantCoordonnees(ann.entreprises),
+    sources: ad.trouvees ? [SOURCE_NAME, SOURCE_ADEME_LONGUE] : [SOURCE_NAME],
     genere_le: now.toISOString(),
     effets_externes: false
   };

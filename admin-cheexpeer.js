@@ -161,7 +161,7 @@ function renderFiches(r) {
     for (const v of [f.nom, f.siren, dir || "non trouvé"]) tr.append(el("td", "", v ?? ""));
     const td = el("td"); if (f.google?.lien_google_maps) { const a = el("a", "", "ouvrir"); a.href = f.google.lien_google_maps; a.target = "_blank"; a.rel = "noopener noreferrer"; td.append(a); } else td.textContent = "—"; tr.append(td);
     for (const v of [f.google?.statut || "—", f.telephone ? `${f.telephone} (${f.telephone_source})` : "non trouvé", (f.emails || []).length ? `${f.emails.join(" ; ")} (${f.email_source})` : "non trouvé"]) tr.append(el("td", "", v));
-    const ts = el("td"); if (f.site_web) { const a = el("a", "", f.site_web.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)); a.href = f.site_web; a.target = "_blank"; a.rel = "noopener noreferrer"; ts.append(a); } else ts.textContent = "non trouvé"; tr.append(ts);
+    const ts = el("td"); if (f.site_web) { const a = el("a", "", f.site_web.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40)); a.href = f.site_web; a.target = "_blank"; a.rel = "noopener noreferrer"; ts.append(a); ts.append(document.createTextNode(` (${f.site_source || "source non indiquée"})`)); } else if (f.ademe?.fiche_qualitenr && /^https:\/\/(www\.)?qualit-enr\.org\//.test(f.ademe.fiche_qualitenr)) { const a = el("a", "", "fiche Qualit'EnR"); a.href = f.ademe.fiche_qualitenr; a.target = "_blank"; a.rel = "noopener noreferrer"; ts.append(a); ts.append(document.createTextNode(" (ADEME, pas le site de l'entreprise)")); } else ts.textContent = "non trouvé"; tr.append(ts);
     table.append(tr);
   }
   wrap.append(table); box.append(wrap); detailBox.append(box);
@@ -188,7 +188,7 @@ function renderProspects(result) {
   const avecDist = (result.entreprises || []).some((e) => e.score) || !!result.chantier;
   for (const h of [...(avecDist ? ["Note", "Distance"] : []), "Entreprise", "SIREN", "NAF", "Établissement", "Commune", "Dép.", "Zone", "RGE", "Téléphone", "E-mail", "Google Maps"]) head.append(el("th", "", h));
   table.append(head);
-  for (const e of shown) { const tr = el("tr"); for (const v of [...(avecDist ? [e.score ? `${String(e.score.note).replace(".", ",")}/20` : "—", e.distance_km != null ? `${String(e.distance_km).replace(".", ",")} km` : "—"] : []), e.nom, e.siren, e.naf, e.etablissement, e.commune, e.departement, e.zone, e.rge ? "oui" : "—", e.telephone || "à compléter", e.email || "à compléter", e.google_maps || "à compléter"]) tr.append(el("td", "", v ?? "")); if (avecDist) tr.firstChild.replaceWith(noteTd(e.score)); table.append(tr); }
+  for (const e of shown) { const tr = el("tr"); for (const v of [...(avecDist ? [e.score ? `${String(e.score.note).replace(".", ",")}/20` : "—", e.distance_km != null ? `${String(e.distance_km).replace(".", ",")} km` : "—"] : []), e.nom, e.siren, e.naf, e.etablissement, e.commune, e.departement, e.zone, e.rge ? "oui" : "—", e.telephone ? `${e.telephone}${e.coordonnees_source ? ` (${e.coordonnees_source})` : ""}` : "à compléter", e.email ? `${e.email}${e.coordonnees_source ? ` (${e.coordonnees_source})` : ""}` : "à compléter", e.google_maps || "à compléter"]) tr.append(el("td", "", v ?? "")); if (avecDist) tr.firstChild.replaceWith(noteTd(e.score)); table.append(tr); }
   wrap.append(table); box.append(wrap); detailBox.append(box);
   if (chainFichesNext && fichesBtn) { chainFichesNext = false; keptList = box; fichesBtn.click(); }
 }
