@@ -32,10 +32,11 @@
 <div class="cx-tabs-wrap"><div class="cx-tabs" role="tablist" aria-label="Missions Cheexpeer">
 <button type="button" role="tab" class="cx-tab" data-tab="chantiers" aria-selected="false"><span class="cx-tab-ico" aria-hidden="true">🏗️</span>Mes chantiers</button>
 <button type="button" role="tab" class="cx-tab" data-tab="analyse" aria-selected="false"><span class="cx-tab-ico" aria-hidden="true">📄</span>Annonce</button>
+<button type="button" role="tab" class="cx-tab" data-tab="prives" aria-selected="false"><span class="cx-tab-ico" aria-hidden="true">🏢</span>Chantiers privés</button>
 <button type="button" role="tab" class="cx-tab" data-tab="opportunite" aria-selected="false"><span class="cx-tab-ico" aria-hidden="true">🏆</span>Marché attribué</button>
 <button type="button" role="tab" class="cx-tab" data-tab="prospects" aria-selected="false"><span class="cx-tab-ico" aria-hidden="true">🤝</span>Métier + département</button>
 </div>
-<div class="cx-menu-hidden"><label>Mission<select id="cx-mission-menu"><option value="chantiers">Mes chantiers à reprendre</option><option value="analyse">Analyse d’un appel d’offres</option><option value="opportunite">Opportunités après attribution</option><option value="prospects">Prospects de sous-traitance</option><option value="diagnostic">Test</option></select></label></div>
+<div class="cx-menu-hidden"><label>Mission<select id="cx-mission-menu"><option value="chantiers">Mes chantiers à reprendre</option><option value="analyse">Analyse d’un appel d’offres</option><option value="prives">Chantiers privés (permis de construire)</option><option value="opportunite">Opportunités après attribution</option><option value="prospects">Prospects de sous-traitance</option><option value="diagnostic">Test</option></select></label></div>
 <p id="cx-mission-help" class="cx-meta cx-help"></p>
 <label class="cx-auto" hidden><input type="checkbox" id="cx-auto" checked> auto</label></div>
 <div class="cx-grid">
@@ -75,6 +76,19 @@
 <div class="cx-actions"><button class="cx-primary" type="submit">Demander le brouillon</button></div>
 </form>
 <p id="cx-mem-status" class="cx-status" role="status" hidden></p>
+</section>
+<section class="cx-card" data-mission="prives" aria-labelledby="cx-pri-title">
+<h2 id="cx-pri-title">Chantiers privés autorisés</h2>
+<p class="cx-meta">Permis de construire récents (12 derniers mois, au moins 100 m²), déposés par des entreprises. Choisissez le métier : Cheexpeer cherche les entreprises correspondantes près du chantier, avec dirigeants, téléphones et e-mails.</p>
+<form id="cx-prives">
+<label>Département (facultatif)<input name="departement" placeholder="86" maxlength="3"></label>
+<label>Type de bâtiment<select name="destination"><option value="">Tous</option><option value="1">Habitation</option><option value="2">Hébergement hôtelier</option><option value="3">Bureaux</option><option value="4">Commerce</option><option value="5">Artisanat</option><option value="6">Industrie</option><option value="7">Exploitation agricole</option><option value="8">Entrepôt</option><option value="9">Service public</option></select></label>
+<label>Surface minimale (m²)<input name="surface" inputmode="numeric" value="500" maxlength="6"></label>
+<label>Métier recherché<select name="naf" required></select></label>
+<div class="cx-actions"><button class="cx-primary" type="submit">Voir les chantiers</button></div>
+</form>
+<p id="cx-pri-status" class="cx-status" role="status" hidden></p>
+<ul id="cx-pri-list" class="cx-timeline"></ul>
 </section>
 <section class="cx-card" data-mission="opportunite" aria-labelledby="cx-opp-title">
 <h2 id="cx-opp-title">Marché récemment attribué</h2>

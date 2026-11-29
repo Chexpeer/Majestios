@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { ANNONCES_SUPABASE } from "./annonces-config.mjs";
 import { MAX_ALERTES, buildAlertFromFilters, alertRequest, countNew } from "./alertes-marches.mjs";
+import { chantiersRequest, resumePermis } from "./chantiers-prives-ui.mjs";
 import { METIERS_CHANTIER, departementsRegion, SIREN_RE, entrepriseDepuisAnnuaire, classerChantiers, buildSubmitPayload, buildDecisionPayload, buildProspectsPayload, buildAnalysePayload, buildProspectsFromAnalysis, buildOpportunitePayload, buildFichesPayload, buildMemoirePayload, MISSION_TYPE_MEMOIRE, fichesToCsv, MISSION_TYPE_FICHES, MISSION_TYPE_OPPORTUNITE, MISSION_TYPE_ANALYSE, callApi, statusLabel, APPROVAL_LABELS, MISSION_TYPE_PROSPECTS, prospectsToCsv, prospectsFilename } from "./cheexpeer-command.mjs";
 
 // Projet cible : MajestiOS-Test (les API Cheexpeer n'existent que là). Même configuration que la relecture des annonces.
@@ -482,6 +483,29 @@ chaForm.addEventListener("submit", async (event) => {
   chaOut.append(card);
 });
 afficherAlertes();
+const priForm = $("#cx-prives"), priStatus = $("#cx-pri-status"), priList = $("#cx-pri-list");
+for (const o of document.querySelectorAll("#cx-prospects select[name=naf] option")) priForm.elements.naf.append(o.cloneNode(true));
+priForm.elements.naf.value = "43.99C";
+priForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const f = priForm.elements, button = priForm.querySelector("button[type=submit]");
+  button.disabled = true; say(priStatus, "Recherche…"); priList.replaceChildren();
+  const { data, error } = await supabase.rpc("cheexpeer_chantiers_liste", chantiersRequest({ departement: f.departement.value, destination: f.destination.value, surfaceMin: f.surface.value }));
+  button.disabled = false;
+  if (error) { say(priStatus, "La recherche a échoué. Réessayez.", true); return; }
+  say(priStatus, data?.length ? `${data.length} chantier(s), les plus récents en premier. Cliquez sur « Trouver les entreprises » : Cheexpeer fait le reste.` : "Aucun chantier trouvé avec ces critères (la base se remplit progressivement).");
+  for (const p of data || []) {
+    const li = el("li");
+    li.append(el("p", "", `${p.demandeur_nom} · SIREN ${p.demandeur_siren}`), el("p", "cx-meta", `${resumePermis(p)} · ${[p.adresse, p.code_postal, p.localite].filter(Boolean).join(" ")} (${p.departement}) · autorisé le ${p.date_autorisation} · permis ${p.num_dau}`));
+    const b = el("button", "cx-primary", "Trouver les entreprises"); b.type = "button";
+    b.addEventListener("click", async () => {
+      const body = buildProspectsPayload({ organizationId, naf: f.naf.value, departement: p.departement, limite: "30", gagnantNom: p.demandeur_nom, gagnantSiren: p.demandeur_siren, marcheObjet: `Chantier privé ${resumePermis(p)} à ${p.localite || ""} (permis ${p.num_dau})`.slice(0, 200), idempotencyKey: crypto.randomUUID() });
+      if (!body) { say(priStatus, "Chantier non utilisable.", true); return; }
+      b.disabled = true; chainFichesNext = auto(); await launch(body, priStatus); chainFichesNext = false; b.disabled = false;
+    });
+    li.append(b); priList.append(li);
+  }
+});
 const prospectsForm = $("#cx-prospects"), prospectsStatus = $("#cx-pro-status");
 prospectsForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -514,7 +538,7 @@ try { await authorize(); } catch (error) { console.error(error); lock("La vérif
 // Menu déroulant des missions : une seule mission affichée à la fois ; le suivi, lui, reste toujours visible.
 (function () {
   const menu = document.querySelector("#cx-mission-menu"); if (!menu) return;
-  const aides = { analyse: "Collez le numéro d'une annonce : Cheexpeer lit l'annonce, trouve les métiers et le lieu, puis cherche les entreprises.", opportunite: "Choisissez un marché récemment attribué : Cheexpeer identifie le gagnant et les entreprises du même métier à contacter.", chantiers: "Saisissez votre numéro SIREN : Cheexpeer trouve les chantiers récents qui vous correspondent et les note.", prospects: "Indiquez un métier et un département : Cheexpeer sort la liste des entreprises correspondantes, à télécharger.", diagnostic: "Vérifie simplement que Cheexpeer répond. Sans effet sur vos données." };
+  const aides = { prives: "Permis de construire récents : choisissez un chantier et un métier, Cheexpeer cherche les entreprises à contacter près du chantier.", analyse: "Collez le numéro d'une annonce : Cheexpeer lit l'annonce, trouve les métiers et le lieu, puis cherche les entreprises.", opportunite: "Choisissez un marché récemment attribué : Cheexpeer identifie le gagnant et les entreprises du même métier à contacter.", chantiers: "Saisissez votre numéro SIREN : Cheexpeer trouve les chantiers récents qui vous correspondent et les note.", prospects: "Indiquez un métier et un département : Cheexpeer sort la liste des entreprises correspondantes, à télécharger.", diagnostic: "Vérifie simplement que Cheexpeer répond. Sans effet sur vos données." };
   const KEY = "majestios.cheexpeer.mission.v1";
   const show = (value) => {
     for (const card of document.querySelectorAll("[data-mission]")) card.hidden = card.dataset.mission !== value;

@@ -125,6 +125,7 @@
     "admin-cheexpeer.css",
     "bureau-admin.mjs",
     "cheexpeer-command.mjs",
+    "chantiers-prives-ui.mjs",
     "pages/espaces/admin-utilisateurs.html",
     "admin-utilisateurs.js",
     "admin-utilisateurs.css",
