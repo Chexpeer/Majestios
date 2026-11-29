@@ -129,3 +129,35 @@ test("ligne de suivi : repères de l'avis, verdict conservé, lien non https éc
   assert.equal(ligneSuivi({ objet: "x" }, {}, "81"), null);
   assert.deepEqual(Object.keys(STATUTS_SUIVI), ["suivi", "en_preparation", "depose", "abandonne"]);
 });
+
+import { ligneFiche, depuisFiche } from "../chances-ao-core.mjs";
+test("fiche entreprise : seules les qualifications déclarées ou vérifiées sont gardées, aller-retour sans perte", () => {
+  const ent = { siren: "123456789", nom: "Plomberie Test", departement: "81", metier: "Plomberie – sanitaire" };
+  const l = ligneFiche(ent, { qualifs: { rge: "verifie", qualibat: "declare", qualifelec: undefined }, ca: { montant: 500000.4, source: "annuaire" }, references: 2, decennale: "oui" });
+  assert.deepEqual(l.qualifs, { rge: true, qualibat: true });
+  assert.equal(l.siren, "123456789"); assert.equal(l.revenue, 500000); assert.equal(l.references_level, 2); assert.equal(l.company_name, "Plomberie Test");
+  const p = depuisFiche({ ...l });
+  assert.deepEqual(p.qualifs, { rge: "declare", qualibat: "declare" });
+  assert.equal(p.ca.montant, 500000); assert.equal(p.references, 2); assert.equal(p.decennale, "oui"); assert.equal(p.departement, "81");
+  const sans = ligneFiche({ siren: "", nom: "Votre recherche", departement: "69", metier: "plomberie" }, { qualifs: {}, references: 9, decennale: "peut-être" });
+  assert.equal(sans.siren, null); assert.equal(sans.company_name, null); assert.equal(sans.references_level, 0); assert.equal(sans.decennale, null);
+  assert.equal(depuisFiche(null), null);
+});
+
+import { CATALOGUE_QUALIFS } from "../chances-ao-core.mjs";
+test("certifications de tous métiers : catalogue, ISO dynamique, champ libre, aller-retour fiche", () => {
+  const avis = (t) => avisFNS({ capaciteTech: t });
+  const statut = (a, p, cle) => evaluerDossier(a, p).lignes.find((l) => l.cle === cle)?.statut;
+  const a1 = avis("Le candidat devra justifier d'une certification ISO 9001 et d'une certification MASE.");
+  assert.equal(statut(a1, { qualifs: {}, autres: [] }, "iso9001"), "manquant");
+  assert.equal(statut(a1, { qualifs: { iso9001: "declare" } }, "iso9001"), "ok");
+  assert.equal(statut(a1, { qualifs: {}, autres: ["MASE"] }, "mase"), "ok");
+  const a2 = avis("Certification ISO 27001 exigée.");
+  assert.equal(statut(a2, { qualifs: {}, autres: [] }, "iso27001"), "manquant");
+  assert.equal(statut(a2, { qualifs: {}, autres: ["ISO 27001"] }, "iso27001"), "ok");
+  assert.ok(CATALOGUE_QUALIFS.length >= 14);
+  const l = ligneFiche({ siren: "", nom: "x", departement: "81", metier: "plomberie" }, { qualifs: { mase: "declare", bidon: "declare" }, autres: ["Qualigaz", " ", "Qualigaz", "ab"] });
+  assert.deepEqual(l.qualifs, { mase: true, autres: ["Qualigaz"] });
+  const p = depuisFiche({ ...l });
+  assert.deepEqual(p.qualifs, { mase: "declare" }); assert.deepEqual(p.autres, ["Qualigaz"]);
+});

@@ -7,9 +7,13 @@ const mime = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "
 const CORS = { "access-control-allow-origin": "*" };
 const jour = (n) => new Date(Date.now() + n * 86400000).toISOString();
 const sdk = (connecte) => `
-const rows = []; let seq = 0; window.__calls = [];
+const rows = []; let seq = 0; window.__calls = []; let fiche = null;
 export function createClient(){
-  const q = (table) => ({
+  const q = (table) => table === 'candidate_profiles' ? ({
+    select: () => ({ maybeSingle: async () => ({ data: fiche ? { ...fiche } : null, error: null }) }),
+    upsert: async (ligne, opts) => { window.__calls.push(['upsert', table, ligne, opts]); fiche = { ...ligne }; return { error: null }; },
+    delete: () => ({ eq: async (c, id) => { window.__calls.push(['delete', table, id]); fiche = null; return { error: null }; } })
+  }) : ({
     upsert: async (ligne, opts) => { window.__calls.push(["upsert", table, ligne, opts]); if (!rows.some((r) => r.reference === ligne.reference)) rows.push({ id: "id" + (++seq), status: "suivi", pieces: {}, ...ligne }); return { error: null }; },
     select: () => ({ order: () => ({ limit: async () => ({ data: rows.map((r) => ({ ...r })), error: null }) }) }),
     update: (patch) => ({ eq: async (c, id) => { window.__calls.push(["update", id, patch]); Object.assign(rows.find((r) => r.id === id), patch); return { error: null }; } }),
@@ -17,7 +21,7 @@ export function createClient(){
   });
   return { auth: { getSession: async () => ({ data: { session: ${connecte ? "{ user: { id: 'u1' } }" : "null"} } }) }, from: q };
 }`;
-async function ouvrir(browser, origin, connecte) {
+async function ouvrir(browser, origin, connecte, garder = false) {
   const page = await (await browser.newContext()).newPage();
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.route("https://esm.sh/**", (r) => r.fulfill({ contentType: "text/javascript", body: sdk(connecte) }));
@@ -34,6 +38,9 @@ async function ouvrir(browser, origin, connecte) {
   await page.waitForSelector(".ao-questions");
   await page.selectOption('.ao-questions select[name="references"]', "3");
   await page.check('.ao-questions input[name="q-rge"]');
+  await page.fill('.ao-questions input[name="autres"]', "Qualigaz, MASE");
+  await page.selectOption('.ao-questions select[name="decennale"]', 'oui');
+  if (garder) await page.check('.ao-questions input[type=checkbox]:not([name]) ');
   await page.click('.ao-questions button[type="submit"]');
   await page.waitForSelector("#chances-ao .ao-carte");
   return { page, errors };
@@ -74,6 +81,24 @@ async function ouvrir(browser, origin, connecte) {
       assert.ok(maj.some((m) => m.status === "en_preparation")); assert.ok(maj.some((m) => m.pieces && Object.values(m.pieces).includes(true)));
       await page.click("#suivi-ao button:has-text('Ne plus suivre')");
       await page.waitForFunction(() => /ne suivez aucun appel/.test(document.querySelector("[data-suivi-status]").textContent));
+      assert.deepEqual(errors, []); await page.context().close(); }
+    // Fiche entreprise : enregistrée sur demande, puis préremplie, puis effaçable.
+    { const { page, errors } = await ouvrir(browser, origin, true, true);
+      const calls = await page.evaluate(() => window.__calls);
+      const f = calls.find((c) => c[0] === "upsert" && c[1] === "candidate_profiles");
+      assert.ok(f, "fiche enregistrée");
+      assert.equal(f[2].department, "81"); assert.equal(f[2].references_level, 3); assert.equal(f[2].qualifs.rge, true); assert.deepEqual(f[2].qualifs.autres, ["Qualigaz", "MASE"]); assert.equal(f[2].decennale, "oui"); assert.equal(f[2].siren, null);
+      assert.equal(f[3].onConflict, "user_id");
+      await page.fill('#chances-ao input[name="siren"]', "plomberie");
+      await page.fill('#chances-ao input[name="dep"]', "81");
+      await page.click('#chances-ao form:not(.ao-questions) button[type="submit"]');
+      await page.waitForSelector(".ao-questions");
+      assert.equal(await page.isChecked('.ao-questions input[name="q-rge"]'), true, "qualification reprise de la fiche");
+      assert.equal(await page.inputValue('.ao-questions input[name="autres"]'), "Qualigaz, MASE", "autres certifications reprises");
+      assert.equal(await page.inputValue('.ao-questions select[name="references"]'), "3");
+      assert.equal(await page.inputValue('.ao-questions select[name="decennale"]'), "oui");
+      await page.click(".ao-questions button:has-text('Effacer ma fiche entreprise')");
+      await page.waitForFunction(() => window.__calls.some((c) => c[0] === "delete" && c[1] === "candidate_profiles"));
       assert.deepEqual(errors, []); await page.context().close(); }
     console.log("suivi-ao.browser: OK");
   } finally { await browser.close(); server.close(); }
