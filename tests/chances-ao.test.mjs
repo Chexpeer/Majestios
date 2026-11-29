@@ -161,3 +161,12 @@ test("certifications de tous métiers : catalogue, ISO dynamique, champ libre, a
   const p = depuisFiche({ ...l });
   assert.deepEqual(p.qualifs, { mase: "declare" }); assert.deepEqual(p.autres, ["Qualigaz"]);
 });
+
+import { dossierCandidature } from "../chances-ao-core.mjs";
+test("trame de dossier : préremplie par la fiche, ce qui manque est signalé, rien d'inventé", () => {
+  const suivi = { title: "Rénovation école", buyer: "Mairie", deadline: "2027-01-08T11:00:00Z", pieces: {}, verdict: { type_marche: "TRAVAUX", lignes: [{ cle: "mase", label: "Certification MASE", statut: "manquant", detail: "Non déclarée" }] } };
+  const t = dossierCandidature(suivi, { siren: "123456789", nom: "Plomberie Test", metier: "plomberie", departement: "81", qualifs: { mase: "declare" }, autres: ["Qualigaz"], ca: { montant: 500000, source: "annuaire" }, references: 2, decennale: "oui" });
+  assert.match(t, /Plomberie Test/); assert.match(t, /MASE \(sécurité\), Qualigaz/); assert.match(t, /\[MANQUE\] Certification MASE/); assert.match(t, /500[\s ]000 € \(publié/); assert.match(t, /MÉMOIRE TECHNIQUE/);
+  const vide = dossierCandidature(suivi, null);
+  assert.match(vide, /Raison sociale : à compléter/); assert.match(vide, /aucun déclaré/);
+});

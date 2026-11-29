@@ -278,3 +278,24 @@ export function depuisFiche(f) {
     siren: f.siren || "", departement: f.department || "", metier: f.trade || ""
   };
 }
+
+/** Trame de dossier de candidature, préremplie avec ce que l'on sait (fiche, exigences de l'avis). Rien n'est inventé : ce qui manque est marqué « à compléter ». */
+export function dossierCandidature(suivi, profil, aujourdhui = new Date()) {
+  const v = suivi?.verdict || {}, p = profil || {};
+  const dep = (n) => (n === undefined || n === null || n === "" ? "à compléter" : String(n));
+  const date = (d) => { const x = new Date(d); return Number.isNaN(x.getTime()) ? "non renseignée" : x.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
+  const noms = Object.entries(p.qualifs || {}).filter(([, val]) => val).map(([k]) => CATALOGUE_QUALIFS.find((c) => c.cle === k)?.label).filter(Boolean).concat(p.autres || []);
+  const L = [];
+  L.push(`DOSSIER DE CANDIDATURE — trame préparée le ${date(aujourdhui)}`, "", `Appel d'offres : ${suivi?.title || "à compléter"}`, `Acheteur : ${suivi?.buyer || "à compléter"}`, `Date limite de réponse : ${suivi?.deadline ? date(suivi.deadline) : "à vérifier sur l'avis"}`, `Avis officiel : ${suivi?.official_url || "non renseigné"}`, "");
+  L.push("1. IDENTITÉ DE L'ENTREPRISE (depuis votre fiche entreprise)", `- Raison sociale : ${p.nom || "à compléter"}`, `- SIREN : ${p.siren || "à compléter"}`, `- Métier : ${p.metier || "à compléter"}`, `- Département : ${dep(p.departement)}`, `- Chiffre d'affaires du dernier exercice : ${p.ca?.montant ? Math.round(p.ca.montant).toLocaleString("fr-FR") + " € (" + (p.ca.source === "annuaire" ? "publié, annuaire des entreprises" : "déclaré") + ")" : "à compléter"}`, `- Certifications, normes et agréments déclarés : ${noms.length ? noms.join(", ") : "aucun déclaré"}`, `- Assurance décennale : ${p.decennale === "oui" ? "à jour (à justifier par l'attestation)" : p.decennale === "non" ? "non" : "à compléter"}`, `- Chantiers comparables : ${p.references === 3 ? "3 ou plus" : p.references === 2 ? "1 à 2" : p.references === 0 ? "aucun indiqué" : "à compléter"}`, "");
+  L.push("2. CE QUE L'AVIS EXIGE ET OÙ VOUS EN ÊTES");
+  const marque = { ok: "[OK]", manquant: "[MANQUE]", "vérifier": "[À VÉRIFIER]" };
+  if (Array.isArray(v.lignes) && v.lignes.length) for (const l of v.lignes) L.push(`- ${marque[l.statut] || "[À VÉRIFIER]"} ${l.label} — ${l.detail}`);
+  else L.push("- Exigences non lues dans l'avis : voir le règlement de la consultation.");
+  L.push("", "3. PIÈCES À JOINDRE");
+  for (const pc of piecesAPreparer({ type_marche: v.type_marche })) L.push(`- [${suivi?.pieces?.[pc.id] ? "x" : " "}] ${pc.label} — ${pc.aide}`);
+  L.push("", "4. PLAN DU MÉMOIRE TECHNIQUE (à rédiger, une page par rubrique suffit souvent)");
+  for (const [t, a] of [["Présentation de l'entreprise", "Histoire, effectif, métiers, zone d'intervention."], ["Compréhension du besoin", `Reformulez en vos mots : « ${suivi?.title || "objet du marché"} ».`], ["Moyens humains", "Qui intervient, avec quelles qualifications et habilitations."], ["Moyens matériels", "Véhicules, outillage, engins utiles à ce chantier."], ["Méthode et planning", "Étapes, durée, gestion des aléas."], ["Qualité, sécurité, environnement", "Vos certifications et vos pratiques de chantier."], ["Références comparables", "Chantiers similaires : lieu, année, montant, client."], ["Sous-traitance", "Prévue ou non, et pour quelles parties."]]) L.push(`- ${t} : ${a}`);
+  L.push("", "Rappel : cette trame ne remplace pas la lecture du règlement de la consultation. Les informations marquées « à compléter » ou « à vérifier » ne sont pas connues de MajestiOS.");
+  return L.join("\n");
+}
