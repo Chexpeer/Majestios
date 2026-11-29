@@ -4,7 +4,7 @@
 // Aucune note chiffrée : seulement des éléments vérifiés, déclarés ou à vérifier. Rien n'est enregistré ni envoyé.
 // Sources : BOAMP / DILA, liste RGE de l'ADEME, annuaire des entreprises (données ouvertes), lues depuis le navigateur.
 import { METIERS_CHANTIER, SIREN_RE, entrepriseDepuisAnnuaire, departementsRegion } from "./cheexpeer-command.mjs";
-import { classerAppels, piecesAPreparer, resoudreMetier, departementAvis, evaluerDossier, ligneSuivi, ligneFiche, depuisFiche } from "./chances-ao-core.mjs";
+import { CATALOGUE_QUALIFS, nettoyerAutres, classerAppels, piecesAPreparer, resoudreMetier, departementAvis, evaluerDossier, ligneSuivi, ligneFiche, depuisFiche } from "./chances-ao-core.mjs";
 import { sessionMembre, suivre, lireFiche, enregistrerFiche, effacerFiche } from "./suivi-ao.mjs";
 
 const BOAMP = "https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records";
@@ -133,15 +133,20 @@ if (root) {
   const questions = (ent, faits, saved, membre) => new Promise((resolve) => {
     const box = el("form", "ao-questions"); box.noValidate = true;
     box.append(el("h3", "", "Quelques questions sur votre dossier"));
-    box.append(el("p", "ao-mention", "Les appels d'offres exigent des qualifications, un chiffre d'affaires et des références : sans vos réponses, nous ne pouvons pas dire ce qui vous manque. Rien n'est enregistré."));
+    box.append(el("p", "ao-mention", "Les appels d'offres exigent des certifications ou normes propres à chaque métier, un chiffre d'affaires et des références : sans vos réponses, nous ne pouvons pas dire ce qui vous manque. Rien n'est enregistré."));
     for (const n of faits.notes) box.append(el("p", "ao-fait", "ℹ " + n));
-    const fs = el("fieldset"); fs.append(el("legend", "", "Vos qualifications"));
-    for (const [cle, label] of [["rge", "RGE"], ["qualibat", "Qualibat"], ["qualifelec", "Qualifelec"], ["qualipv", "QualiPV / Qualit'EnR / QualiPAC"]]) {
+    const fs = el("fieldset"); fs.append(el("legend", "", "Vos certifications, qualifications et normes (cochez ce que vous avez)"));
+    const plus = el("details", "ao-plus"); plus.append(el("summary", "", "Autres certifications courantes (ISO, MASE, amiante, CACES…)"));
+    CATALOGUE_QUALIFS.forEach(({ cle, label }, i) => {
       const lab = el("label", "ao-check"), cb = el("input"); cb.type = "checkbox"; cb.name = "q-" + cle;
       if (faits.qualifs[cle] === "verifie") { cb.checked = true; cb.disabled = true; lab.append(cb, el("span", "", `${label} (vérifié)`)); }
       else { cb.checked = Boolean(saved?.qualifs?.[cle]); lab.append(cb, el("span", "", label)); }
-      fs.append(lab);
-    }
+      if (i < 4) fs.append(lab); else { plus.append(lab); if (cb.checked) plus.open = true; }
+    });
+    fs.append(plus);
+    const au = el("label"), auIn = el("input"); auIn.type = "text"; auIn.name = "autres"; auIn.maxLength = 400; auIn.placeholder = "ex. Qualigaz, Certibat, agrément fluides frigorigènes";
+    auIn.value = (saved?.autres || []).join(", ");
+    au.append(el("span", "", "Une autre certification, norme ou agrément propre à votre métier ? (séparés par des virgules)"), auIn); fs.append(au);
     box.append(fs);
     const ca = el("label"), caIn = el("input"); caIn.type = "number"; caIn.name = "ca"; caIn.min = "0"; caIn.step = "1000"; caIn.placeholder = "ex. 450000";
     if (faits.ca) caIn.value = String(Math.round(faits.ca.montant)); else if (saved?.ca) caIn.value = String(Math.round(saved.ca.montant));
@@ -164,10 +169,10 @@ if (root) {
     box.addEventListener("submit", (e) => {
       e.preventDefault();
       const qualifs = { ...faits.qualifs };
-      for (const cle of ["rge", "qualibat", "qualifelec", "qualipv"]) if (!qualifs[cle] && box.elements["q-" + cle].checked) qualifs[cle] = "declare";
+      for (const { cle } of CATALOGUE_QUALIFS) if (!qualifs[cle] && box.elements["q-" + cle].checked) qualifs[cle] = "declare";
       const montant = Number(box.elements.ca.value);
       const caFinal = montant > 0 ? { montant, source: faits.ca && Math.round(faits.ca.montant) === Math.round(montant) ? "annuaire" : "declare" } : null;
-      resolve({ qualifs, ca: caFinal, references: Number(box.elements.references.value), decennale: box.elements.decennale.value, garder: Boolean(garder?.checked) });
+      resolve({ qualifs, autres: nettoyerAutres(box.elements.autres.value), ca: caFinal, references: Number(box.elements.references.value), decennale: box.elements.decennale.value, garder: Boolean(garder?.checked) });
     });
     out.replaceChildren(box);
     box.querySelector("input:not([disabled]),select")?.focus();

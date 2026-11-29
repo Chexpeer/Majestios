@@ -38,6 +38,7 @@ async function ouvrir(browser, origin, connecte, garder = false) {
   await page.waitForSelector(".ao-questions");
   await page.selectOption('.ao-questions select[name="references"]', "3");
   await page.check('.ao-questions input[name="q-rge"]');
+  await page.fill('.ao-questions input[name="autres"]', "Qualigaz, MASE");
   await page.selectOption('.ao-questions select[name="decennale"]', 'oui');
   if (garder) await page.check('.ao-questions input[type=checkbox]:not([name]) ');
   await page.click('.ao-questions button[type="submit"]');
@@ -86,13 +87,14 @@ async function ouvrir(browser, origin, connecte, garder = false) {
       const calls = await page.evaluate(() => window.__calls);
       const f = calls.find((c) => c[0] === "upsert" && c[1] === "candidate_profiles");
       assert.ok(f, "fiche enregistrée");
-      assert.equal(f[2].department, "81"); assert.equal(f[2].references_level, 3); assert.equal(f[2].qualifs.rge, true); assert.equal(f[2].decennale, "oui"); assert.equal(f[2].siren, null);
+      assert.equal(f[2].department, "81"); assert.equal(f[2].references_level, 3); assert.equal(f[2].qualifs.rge, true); assert.deepEqual(f[2].qualifs.autres, ["Qualigaz", "MASE"]); assert.equal(f[2].decennale, "oui"); assert.equal(f[2].siren, null);
       assert.equal(f[3].onConflict, "user_id");
       await page.fill('#chances-ao input[name="siren"]', "plomberie");
       await page.fill('#chances-ao input[name="dep"]', "81");
       await page.click('#chances-ao form:not(.ao-questions) button[type="submit"]');
       await page.waitForSelector(".ao-questions");
       assert.equal(await page.isChecked('.ao-questions input[name="q-rge"]'), true, "qualification reprise de la fiche");
+      assert.equal(await page.inputValue('.ao-questions input[name="autres"]'), "Qualigaz, MASE", "autres certifications reprises");
       assert.equal(await page.inputValue('.ao-questions select[name="references"]'), "3");
       assert.equal(await page.inputValue('.ao-questions select[name="decennale"]'), "oui");
       await page.click(".ao-questions button:has-text('Effacer ma fiche entreprise')");

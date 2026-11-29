@@ -117,12 +117,27 @@ export function textesExigences(avis) {
   return [...new Set(collecter(d))];
 }
 const phrases = (t) => t.split(/(?<=[.;:!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+// Certifications, normes et agréments courants du bâtiment et des travaux. Chaque entreprise peut en ajouter d'autres (champ libre).
+export const CATALOGUE_QUALIFS = Object.freeze([
+  { cle: "rge", label: "RGE", exigence: "Qualification RGE", re: /\bRGE\b|reconnu garant/i, mots: ["rge"] },
+  { cle: "qualibat", label: "Qualibat", exigence: "Qualibat (ou équivalent)", re: /qualibat/i, mots: ["qualibat"] },
+  { cle: "qualifelec", label: "Qualifelec", exigence: "Qualifelec (ou équivalent)", re: /qualifelec|qualiefelec/i, mots: ["qualifelec", "qualiefelec"] },
+  { cle: "qualipv", label: "QualiPV / Qualit'EnR / QualiPAC", exigence: "QualiPV / Qualit'EnR / QualiPAC", re: /qualipv|qualit['’ ]?enr|qualipac|qualibois|qualiforage/i, mots: ["qualipv", "qualitenr", "qualipac", "qualibois", "qualiforage"] },
+  { cle: "iso9001", label: "ISO 9001 (qualité)", exigence: "Certification ISO 9001", re: /iso\s?9001/i, mots: ["iso9001"] },
+  { cle: "iso14001", label: "ISO 14001 (environnement)", exigence: "Certification ISO 14001", re: /iso\s?14001/i, mots: ["iso14001"] },
+  { cle: "iso45001", label: "ISO 45001 (santé et sécurité)", exigence: "Certification ISO 45001", re: /iso\s?45001/i, mots: ["iso45001"] },
+  { cle: "mase", label: "MASE (sécurité)", exigence: "Certification MASE", re: /\bMASE\b/, mots: ["mase"] },
+  { cle: "amiante", label: "Amiante (SS3 / SS4)", exigence: "Certification ou agrément amiante (SS3, SS4)", re: /amiante|\bSS\s?[34]\b/i, mots: ["amiante", "ss3", "ss4"] },
+  { cle: "caces", label: "CACES", exigence: "CACES", re: /\bcaces\b/i, mots: ["caces"] },
+  { cle: "habilitation", label: "Habilitations électriques", exigence: "Habilitations électriques", re: /habilitations?\s+[ée]lectriques?|NF C\s?18-510/i, mots: ["habilitationelectrique", "habilitationselectriques", "nfc18510"] },
+  { cle: "qualiopi", label: "Qualiopi (formation)", exigence: "Certification Qualiopi", re: /qualiopi/i, mots: ["qualiopi"] },
+  { cle: "opqibi", label: "OPQIBI / OPQTECC (ingénierie)", exigence: "OPQIBI / OPQTECC", re: /opqibi|opqtecc/i, mots: ["opqibi", "opqtecc"] },
+  { cle: "fntp", label: "Qualification FNTP (travaux publics)", exigence: "Qualification FNTP", re: /\bFNTP\b|qualif'?\s?tp/i, mots: ["fntp", "qualiftp"] }
+]);
+const normMot = (t) => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
 const REGLES = [
-  { cle: "rge", label: "Qualification RGE", re: /\bRGE\b|reconnu garant/i },
-  { cle: "qualibat", label: "Qualibat (ou équivalent)", re: /qualibat/i },
-  { cle: "qualifelec", label: "Qualifelec (ou équivalent)", re: /qualifelec|qualiefelec/i },
-  { cle: "qualipv", label: "QualiPV / Qualit'EnR / QualiPAC", re: /qualipv|qualit['’ ]?enr|qualipac|qualibois|qualiforage/i },
-  { cle: "qualification", label: "Qualification professionnelle", re: /qualification|certificat[s]? de qualif|certification/i },
+  ...CATALOGUE_QUALIFS.map(({ cle, exigence, re }) => ({ cle, label: exigence, re })),
+  { cle: "qualification", label: "Qualification professionnelle", re: /qualification|certificat[s]? de qualif|certification|norme/i },
   { cle: "ca", label: "Chiffre d'affaires", re: /chiffre d['’]affaires/i },
   { cle: "references", label: "Références de travaux comparables", re: /r[ée]f[ée]rences?|liste des travaux/i },
   { cle: "assurance", label: "Assurance (responsabilité civile / décennale)", re: /assurance|d[ée]cennale|responsabilit[ée] civile/i },
@@ -143,6 +158,10 @@ export function exigencesAvis(avis) {
   for (const t of textes) {
     if (RENVOI.test(t) && t.length < 80) { renvoi = true; continue; }
     for (const p of phrases(t)) {
+      for (const iso of p.matchAll(/\bISO\s?(\d{4,5})\b/gi)) {
+        const n = iso[1], cle = `iso${n}`;
+        if (!vus.has(cle) && !CATALOGUE_QUALIFS.some((c) => c.cle === cle)) { vus.add(cle); exigences.push({ cle, label: `Certification ISO ${n}`, extrait: p.slice(0, 280), seuil: null, iso: n }); }
+      }
       for (const r of REGLES) {
         if (r.cle === "ca" && r.re.test(p) && vus.has("ca")) { const e = exigences.find((x) => x.cle === "ca"); const mm = montantMin(p); if (e && !e.seuil && mm) { e.seuil = mm; e.extrait = p.slice(0, 280); } continue; }
         if (r.re.test(p) && !vus.has(r.cle)) { vus.add(r.cle); exigences.push({ cle: r.cle, label: r.label, extrait: p.slice(0, 280), seuil: r.cle === "ca" ? montantMin(p) : null }); }
@@ -150,7 +169,7 @@ export function exigencesAvis(avis) {
     }
   }
   // Qualification générique inutile si une qualification précise est déjà citée.
-  const precis = exigences.some((e) => ["rge", "qualibat", "qualifelec", "qualipv"].includes(e.cle));
+  const precis = exigences.some((e) => CATALOGUE_QUALIFS.some((c) => c.cle === e.cle) || e.iso);
   const liste = precis ? exigences.filter((e) => e.cle !== "qualification") : exigences;
   return { exigences: liste, renvoiReglement: renvoi || !liste.length, nbTextes: textes.length };
 }
@@ -161,14 +180,18 @@ export function evaluerDossier(avis, profil = {}) {
   const lignes = exigences.map((e) => {
     const base = { cle: e.cle, label: e.label, extrait: e.extrait };
     const q = profil.qualifs || {};
-    if (["rge", "qualibat", "qualifelec", "qualipv"].includes(e.cle)) {
+    const cat = CATALOGUE_QUALIFS.find((c) => c.cle === e.cle);
+    if (cat || e.iso) {
       if (q[e.cle] === "verifie") return { ...base, statut: "ok", detail: "Vérifié : certificat actif dans la liste officielle ADEME des entreprises RGE" };
-      if (q[e.cle] === "declare") return { ...base, statut: "ok", detail: "Vous l'avez déclaré (non vérifiable automatiquement)" };
-      return { ...base, statut: "manquant", detail: e.cle === "rge" ? "Vous n'avez pas de qualification RGE" : "Vous n'avez pas indiqué cette qualification : l'avis accepte parfois un équivalent, à lire dans le règlement" };
+      if (q[e.cle]) return { ...base, statut: "ok", detail: "Vous l'avez déclaré (non vérifiable automatiquement)" };
+      const mots = cat ? cat.mots : [`iso${e.iso}`];
+      const propre = (profil.autres || []).find((t) => { const n = normMot(t); return n.length >= 3 && (mots.some((m) => n.includes(m)) || normMot(e.extrait).includes(n)); });
+      if (propre) return { ...base, statut: "ok", detail: `Vous l'avez déclaré (« ${propre} »), non vérifiable automatiquement` };
+      return { ...base, statut: "manquant", detail: cat?.cle === "rge" ? "Vous n'avez pas de qualification RGE" : "Vous n'avez pas déclaré cette certification : l'avis accepte parfois un équivalent, à lire dans le règlement" };
     }
     if (e.cle === "qualification") {
-      const mes = Object.entries(q).filter(([, v]) => v).map(([k]) => ({ rge: "RGE", qualibat: "Qualibat", qualifelec: "Qualifelec", qualipv: "QualiPV" })[k]);
-      return { ...base, statut: "vérifier", detail: mes.length ? `Une qualification est demandée sans préciser laquelle. Vous avez indiqué : ${mes.join(", ")}. À comparer avec le règlement.` : "Une qualification est demandée sans préciser laquelle, et vous n'en avez indiqué aucune : à lire dans le règlement." };
+      const noms = Object.entries(q).filter(([, v]) => v).map(([k]) => CATALOGUE_QUALIFS.find((c) => c.cle === k)?.label).filter(Boolean).concat(profil.autres || []);
+      return { ...base, statut: "vérifier", detail: noms.length ? `Une qualification ou une norme est demandée sans préciser laquelle. Vous avez indiqué : ${noms.join(", ")}. À comparer avec le règlement.` : "Une qualification ou une norme est demandée sans préciser laquelle, et vous n'en avez indiqué aucune : à lire dans le règlement." };
     }
     if (e.cle === "ca") {
       const ca = profil.ca?.montant;
@@ -222,10 +245,14 @@ export function ligneSuivi(avis, dossier, monDep) {
 }
 
 // ───────── Fiche entreprise du candidat (public.candidate_profiles) ─────────
+/** Autres certifications saisies à la main : 8 au plus, 60 caractères chacune. */
+export const nettoyerAutres = (v) => [...new Set((Array.isArray(v) ? v : String(v ?? "").split(/[,;\n]+/)).map((t) => String(t).trim().slice(0, 60)).filter((t) => t.length >= 3))].slice(0, 8);
 /** Ligne de fiche à enregistrer : seules les qualifications DÉCLARÉES sont gardées (jamais une vérification périmée). */
 export function ligneFiche(ent, profil) {
   const qualifs = {};
-  for (const [k, v] of Object.entries(profil?.qualifs || {})) if (v === "declare" || v === "verifie") qualifs[k] = true;
+  for (const [k, v] of Object.entries(profil?.qualifs || {})) if ((v === "declare" || v === "verifie") && CATALOGUE_QUALIFS.some((c) => c.cle === k)) qualifs[k] = true;
+  const autres = nettoyerAutres(profil?.autres);
+  if (autres.length) qualifs.autres = autres;
   const montant = Number(profil?.ca?.montant);
   const siren = String(ent?.siren || "").replace(/\s/g, "");
   return {
@@ -243,7 +270,8 @@ export function ligneFiche(ent, profil) {
 export function depuisFiche(f) {
   if (!f) return null;
   return {
-    qualifs: Object.fromEntries(Object.entries(f.qualifs || {}).filter(([, v]) => v).map(([k]) => [k, "declare"])),
+    qualifs: Object.fromEntries(Object.entries(f.qualifs || {}).filter(([k, v]) => v === true && CATALOGUE_QUALIFS.some((c) => c.cle === k)).map(([k]) => [k, "declare"])),
+    autres: nettoyerAutres(f.qualifs?.autres),
     ca: f.revenue > 0 ? { montant: Number(f.revenue), source: "declare" } : null,
     references: Number(f.references_level) || 0,
     decennale: f.decennale || "",

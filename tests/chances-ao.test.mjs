@@ -143,3 +143,21 @@ test("fiche entreprise : seules les qualifications déclarées ou vérifiées so
   assert.equal(sans.siren, null); assert.equal(sans.company_name, null); assert.equal(sans.references_level, 0); assert.equal(sans.decennale, null);
   assert.equal(depuisFiche(null), null);
 });
+
+import { CATALOGUE_QUALIFS } from "../chances-ao-core.mjs";
+test("certifications de tous métiers : catalogue, ISO dynamique, champ libre, aller-retour fiche", () => {
+  const avis = (t) => avisFNS({ capaciteTech: t });
+  const statut = (a, p, cle) => evaluerDossier(a, p).lignes.find((l) => l.cle === cle)?.statut;
+  const a1 = avis("Le candidat devra justifier d'une certification ISO 9001 et d'une certification MASE.");
+  assert.equal(statut(a1, { qualifs: {}, autres: [] }, "iso9001"), "manquant");
+  assert.equal(statut(a1, { qualifs: { iso9001: "declare" } }, "iso9001"), "ok");
+  assert.equal(statut(a1, { qualifs: {}, autres: ["MASE"] }, "mase"), "ok");
+  const a2 = avis("Certification ISO 27001 exigée.");
+  assert.equal(statut(a2, { qualifs: {}, autres: [] }, "iso27001"), "manquant");
+  assert.equal(statut(a2, { qualifs: {}, autres: ["ISO 27001"] }, "iso27001"), "ok");
+  assert.ok(CATALOGUE_QUALIFS.length >= 14);
+  const l = ligneFiche({ siren: "", nom: "x", departement: "81", metier: "plomberie" }, { qualifs: { mase: "declare", bidon: "declare" }, autres: ["Qualigaz", " ", "Qualigaz", "ab"] });
+  assert.deepEqual(l.qualifs, { mase: true, autres: ["Qualigaz"] });
+  const p = depuisFiche({ ...l });
+  assert.deepEqual(p.qualifs, { mase: "declare" }); assert.deepEqual(p.autres, ["Qualigaz"]);
+});

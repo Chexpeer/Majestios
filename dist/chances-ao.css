@@ -54,3 +54,6 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:
 .ao-retirer{padding:8px 14px;border:1px solid #cdbf98;border-radius:10px;background:#fff;color:#2a2926;font:inherit;cursor:pointer}
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao :is(button.ao-retirer){color:#2a2926!important;text-shadow:none!important}
 html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body main.interior-page section.chances-ao[hidden]{display:none!important}
+
+.ao-questions details.ao-plus{display:grid;gap:6px;margin:4px 0}.ao-questions details.ao-plus summary{cursor:pointer;font-size:14px;font-weight:600}
+.ao-questions input[type=text]{padding:10px 12px;border:1px solid #cdbf98;border-radius:10px;font:inherit;background:#fff;color:#2a2926;max-width:520px;width:100%}
