@@ -63,6 +63,15 @@ export function fusionnerLignes(lignes) {
   return par;
 }
 
+
+const COLS_BASE = "siret,nom,adresse,code_postal,commune,telephone,email,site_web,fiche_qualitenr";
+const depuisBase = (r) => ({ siret: r.siret, nom: r.nom ?? "", adresse: r.adresse ?? "", telephone: r.telephone ?? null, email: r.email ?? null, site_web: r.site_web ?? null, fiche_qualitenr: r.fiche_qualitenr ?? null, code_postal: r.code_postal ?? "", commune: r.commune ?? "" });
+/** La copie locale (table company_rge_contacts) est-elle vide ? Alors on interroge l'ADEME en direct. */
+async function baseVide(admin) {
+  const { count, error } = await admin.from("company_rge_contacts").select("siret", { count: "exact", head: true });
+  return !!error || !count;
+}
+
 const SELECT = "siret,nom_entreprise,adresse,telephone,email,site_internet,code_postal,commune";
 async function interroger(qs, size, fetchImpl) {
   const url = new URL(BASE); url.searchParams.set("qs", qs); url.searchParams.set("size", String(size)); url.searchParams.set("select", SELECT);
@@ -77,10 +86,19 @@ async function interroger(qs, size, fetchImpl) {
  * SIRET demandé, sinon code postal identique, sinon siège connu, sinon le premier.
  * Retourne null si l'entreprise n'est pas dans la liste RGE ; lève une erreur si l'ADEME ne répond pas.
  */
-export async function lireRgeParSiren(siren, { fetchImpl = fetch, siret = null, codePostal = null, siretSiege = null } = {}) {
+export async function lireRgeParSiren(siren, { fetchImpl = fetch, siret = null, codePostal = null, siretSiege = null, admin = null } = {}) {
   const s = String(siren ?? "").replace(/\s/g, "");
   if (!SIREN.test(s)) return null;
-  const par = fusionnerLignes(await interroger(`siret:${s}*`, 200, fetchImpl));
+  let par = null;
+  if (admin?.from) {
+    // Copie locale d'abord (instantanée) ; l'ADEME en direct seulement si la copie est absente ou illisible.
+    const { data, error } = await admin.from("company_rge_contacts").select(COLS_BASE).eq("siren", s).limit(200);
+    if (!error && (data?.length || !(await baseVide(admin)))) {
+      par = new Map((data ?? []).map((r) => [r.siret, depuisBase(r)]));
+      if (!par.size) return null;
+    }
+  }
+  if (!par) par = fusionnerLignes(await interroger(`siret:${s}*`, 200, fetchImpl));
   if (!par.size) return null;
   const tous = [...par.values()];
   const choisi = (siret && par.get(siret)) || (codePostal && tous.find((x) => x.code_postal === clean(codePostal, 10))) || (siretSiege && par.get(siretSiege)) || tous[0];
@@ -88,9 +106,17 @@ export async function lireRgeParSiren(siren, { fetchImpl = fetch, siret = null, 
 }
 
 /** Lot de SIRET (prospects) : une requête par paquet de 20, avec un budget de temps global. Retourne une Map siret → coordonnées. */
-export async function lireRgeParSirets(sirets, { fetchImpl = fetch, budgetMs = 20000, pauseMs = 100 } = {}) {
+export async function lireRgeParSirets(sirets, { fetchImpl = fetch, budgetMs = 20000, pauseMs = 100, admin = null } = {}) {
   const liste = [...new Set((sirets || []).map((x) => String(x ?? "")).filter((x) => SIRET.test(x)))];
   const resultat = new Map(); let erreurs = 0; const debut = Date.now();
+  if (admin?.from && liste.length) {
+    // Copie locale d'abord : une seule requête pour tout le lot.
+    const { data, error } = await admin.from("company_rge_contacts").select(COLS_BASE).in("siret", liste);
+    if (!error && (data?.length || !(await baseVide(admin)))) {
+      for (const r of data ?? []) resultat.set(r.siret, { ...depuisBase(r), source: SOURCE_ADEME });
+      return { coordonnees: resultat, erreurs: 0, interroges: liste.length, depuis: "base locale" };
+    }
+  }
   for (let i = 0; i < liste.length; i += 20) {
     if (Date.now() - debut > budgetMs) { erreurs++; break; }
     const paquet = liste.slice(i, i + 20);

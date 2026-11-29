@@ -129,7 +129,7 @@ export async function runOpportuniteMission(input, { admin, fetchImpl = fetch, n
   for (const mt of metiers) for (const d of territoire.departements) combos.push({ naf: mt.naf, departement: d });
   for (const c of combos.slice(0, MAX_RECHERCHES)) {
     if (!regionOfDepartment(c.departement)) continue;
-    let r; try { r = await runProspectsMission({ naf: c.naf, departement: c.departement, limite: 30, gagnant_siren: principal?.siren ?? undefined }, { fetchImpl, now, pauseMs }); } catch { recherches.push({ ...c, erreur: true }); continue; }
+    let r; try { r = await runProspectsMission({ naf: c.naf, departement: c.departement, limite: 30, gagnant_siren: principal?.siren ?? undefined }, { fetchImpl, now, pauseMs, admin }); } catch { recherches.push({ ...c, erreur: true }); continue; }
     recherches.push({ ...c, nombre: r.nombre });
     for (const e of r.entreprises) {
       if (seen.has(e.siren) || partenaires.length >= MAX_PARTENAIRES) continue;

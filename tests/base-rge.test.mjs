@@ -48,3 +48,43 @@ test("synchronisation : reprise, enregistrement par lot et fin de passage", asyn
   assert.equal(appels.filter(([n]) => n === "cheexpeer_base_upsert_rge").length, 2);
   assert.ok(runs.some(([t, v]) => t === "official_source_sync_runs" && v.run_status === "succeeded"));
 });
+
+import { lireRgeParSiren, lireRgeParSirets } from "../supabase/functions/_shared/ademe-rge-core.mjs";
+
+const fauxAdmin = (lignes, { erreur = false, total = lignes.length } = {}) => ({
+  from() {
+    const q = { _head: false,
+      select(_c, opt) { q._head = !!opt?.head; return q; },
+      eq() { return q; }, in() { return q; }, limit() { return q; },
+      then(res) { res(q._head ? { count: total, error: null } : { data: erreur ? null : lignes, error: erreur ? { message: "x" } : null }); } };
+    return q;
+  },
+});
+const interdit = async () => { throw new Error("ADEME en direct interdit"); };
+
+test("lecture par SIREN : la copie locale répond sans appeler l'ADEME", async () => {
+  const admin = fauxAdmin([{ siret: "12345678900011", nom: "A", adresse: "1 RUE X", code_postal: "86000", commune: "POITIERS", telephone: "05 49 00 00 00", email: "a@a.fr", site_web: null, fiche_qualitenr: null }]);
+  const r = await lireRgeParSiren("123456789", { admin, fetchImpl: interdit });
+  assert.equal(r.email, "a@a.fr");
+  assert.equal(r.source, "ADEME (RGE)");
+});
+
+test("lecture par lot : une seule requête locale, sans ADEME", async () => {
+  const admin = fauxAdmin([{ siret: "12345678900011", nom: "A", adresse: "", code_postal: "86000", commune: "P", telephone: null, email: "a@a.fr", site_web: null, fiche_qualitenr: null }]);
+  const r = await lireRgeParSirets(["12345678900011", "12345678900029"], { admin, fetchImpl: interdit });
+  assert.equal(r.coordonnees.size, 1);
+  assert.equal(r.depuis, "base locale");
+});
+
+test("copie locale vide ou illisible : repli sur l'ADEME en direct", async () => {
+  const direct = async () => ({ ok: true, json: async () => ({ results: [{ siret: "12345678900011", nom_entreprise: "A", email: "b@b.fr" }] }) });
+  for (const admin of [fauxAdmin([], { total: 0 }), fauxAdmin([], { erreur: true })]) {
+    const r = await lireRgeParSiren("123456789", { admin, fetchImpl: direct });
+    assert.equal(r.email, "b@b.fr");
+  }
+});
+
+test("entreprise absente d'une copie locale remplie : non RGE, sans appel direct", async () => {
+  const r = await lireRgeParSiren("123456789", { admin: fauxAdmin([], { total: 50000 }), fetchImpl: interdit });
+  assert.equal(r, null);
+});

@@ -97,7 +97,7 @@ async function lireSite(site, fetchImpl) {
   return { emails: filtrerEmailsSite([...emails], host0), telephone: tel };
 }
 
-export async function runFichesMission(input, { fetchImpl = fetch, now = new Date(), pauseMs = 150, googleKey = globalThis.Deno?.env?.get?.("GOOGLE_MAPS_API_KEY") } = {}) {
+export async function runFichesMission(input, { fetchImpl = fetch, now = new Date(), pauseMs = 150, googleKey = globalThis.Deno?.env?.get?.("GOOGLE_MAPS_API_KEY"), admin = null } = {}) {
   const checked = validateFichesInput(input);
   if (!checked.ok) throw Object.assign(new Error(checked.error), { code: "INVALID_INPUT" });
   const fiches = [];
@@ -108,7 +108,7 @@ export async function runFichesMission(input, { fetchImpl = fetch, now = new Dat
     // 1) ADEME (liste des entreprises RGE) : première source de téléphone, e-mail et site web.
     fiche.site_web = null; fiche.site_source = null; fiche.telephone = null; fiche.telephone_source = null; fiche.emails = []; fiche.email_source = null;
     try {
-      const r = await lireRgeParSiren(e.siren, { fetchImpl, codePostal: e.code_postal, siretSiege });
+      const r = await lireRgeParSiren(e.siren, { fetchImpl, codePostal: e.code_postal, siretSiege, admin });
       if (!r) fiche.ademe = { statut: "non trouvé (entreprise absente de la liste RGE)" };
       else {
         fiche.ademe = { statut: "trouvé", siret: r.siret, fiche_qualitenr: r.fiche_qualitenr ?? null };
