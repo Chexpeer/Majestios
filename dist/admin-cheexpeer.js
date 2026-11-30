@@ -501,7 +501,7 @@ priForm.addEventListener("submit", async (event) => {
     b.addEventListener("click", async () => {
       const body = buildProspectsPayload({ organizationId, naf: f.naf.value, departement: p.departement, limite: "30", gagnantNom: p.demandeur_nom, gagnantSiren: p.demandeur_siren, marcheObjet: `Chantier privé ${resumePermis(p)} à ${p.localite || ""} (permis ${p.num_dau})`.slice(0, 200), idempotencyKey: crypto.randomUUID() });
       if (!body) { say(priStatus, "Chantier non utilisable.", true); return; }
-      b.disabled = true; chainFichesNext = auto(); await launch(body, priStatus); chainFichesNext = false; b.disabled = false;
+      b.disabled = true; chainFichesNext = auto(); say(priStatus, "Cheexpeer cherche les entreprises… le résultat s'affiche en haut de la page."); $("#cx-detail-title")?.scrollIntoView({ behavior: "smooth", block: "start" }); await launch(body, priStatus); chainFichesNext = false; b.disabled = false; $("#cx-detail-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     li.append(b); priList.append(li);
   }
