@@ -27,3 +27,4 @@ html body main #chantiers-liste article.annonce-card{display:block!important;bac
 #recherche-privee .annonce-filtres button{height:42px}
 @media (max-width:900px){#recherche-privee .annonce-filtres{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){#recherche-privee .annonce-filtres{grid-template-columns:1fr}}
+#chantiers-prives form[hidden],#annonces-privees form[hidden],#recherche-privee [hidden]{display:none!important}
