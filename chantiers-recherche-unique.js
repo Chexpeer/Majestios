@@ -4,7 +4,7 @@ const chantiers = document.querySelector("#chantiers-prives"), annonces = docume
 if (chantiers && annonces && mount) {
   const cForm = chantiers.querySelector("form"), aForm = annonces.querySelector("#annonces-filtres");
   const aKind = aForm.elements.kind, cDest = cForm.elements.destination;
-  cForm.hidden = true; aForm.hidden = true;
+  cForm.hidden = true; aForm.hidden = true; cForm.style.display = "none"; aForm.style.display = "none";
   const origine = mount.querySelector("[name=origine]"), marche = mount.querySelector("[name=marche]"), bat = mount.querySelector("[name=batiment]"), dep = mount.querySelector("[name=departement]");
   const fill = (select, options, first) => { select.replaceChildren(new Option(first, "")); for (const [v, l] of options) select.append(new Option(l, v)); };
   const CHANTIERS = [["locaux", "Bâtiments d'activité"], ["logements", "Logements neufs"]];
