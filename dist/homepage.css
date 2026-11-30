@@ -122,3 +122,11 @@ body.homepage .homepage-footer{margin-top:0}
   body.homepage .home-primary-cta,body.homepage .home-pillar{transition:none}
   body.homepage .home-primary-cta:hover,body.homepage .home-pillar:hover{transform:none}
 }
+
+.home-marches{max-width:1040px;margin:28px auto;padding:0 16px}
+.home-marches h2{text-align:center;margin:0 0 16px}
+.home-marches-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.home-marche-card{display:grid;gap:8px;padding:20px;border:1px solid rgba(213,181,108,.45);border-radius:16px;background:rgba(255,255,255,.06);color:inherit;text-decoration:none;min-width:0}
+.home-marche-card:hover,.home-marche-card:focus-visible{border-color:#d5b56c;transform:translateY(-2px)}
+.home-marche-card strong{font-size:1.15rem}
+@media (max-width:640px){.home-marches-grid{grid-template-columns:1fr}}
