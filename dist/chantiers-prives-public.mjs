@@ -37,3 +37,25 @@ export function metaText(rows) {
   const lg = Number(m.total_logements) > 0 ? ` et ${Number(m.total_logements).toLocaleString("fr-FR")} programmes de logements neufs (5 logements et plus)` : "";
   return `${Number(m.total).toLocaleString("fr-FR")} chantiers privés autorisés sur 12 mois (500 m² et plus)${lg}${d ? ` · base mise à jour le ${d}` : ""} · source : SDES, ministère de la Transition écologique.`;
 }
+
+const nettoyer = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+/** Brouillon de prise de contact : uniquement les faits du permis et ce que l'entreprise saisit. Aucune promesse inventée. */
+export function buildContactMessage({ chantier, entreprise, metier, references, contact } = {}) {
+  const c = chantier || {}, e = nettoyer(entreprise, 120), m = nettoyer(metier, 80);
+  if (!e || !m) return null;
+  const refs = String(references ?? "").split(/\n+/).map((l) => nettoyer(l, 160)).filter(Boolean).slice(0, 5);
+  const projet = [c.type, c.surface].filter(Boolean).join(", ");
+  const lieu = c.lieu ? ` à ${c.lieu}` : "";
+  const lignes = [
+    `Bonjour,`,
+    ``,
+    `Je me permets de vous contacter au sujet du projet ${projet ? `(${projet}) ` : ""}pour lequel un permis de construire a été autorisé${c.date ? ` le ${c.date}` : ""}${lieu}.`,
+    ``,
+    `${e} est spécialisée en ${m}. Nous serions heureux de vous présenter notre savoir-faire et de répondre à vos besoins sur ce chantier.`,
+  ];
+  if (refs.length) lignes.push(``, `Quelques références :`, ...refs.map((r) => `- ${r}`));
+  lignes.push(``, `Je reste à votre disposition pour échanger quand cela vous convient.`, ``, `Cordialement,`, e);
+  const co = nettoyer(contact, 160);
+  if (co) lignes.push(co);
+  return lignes.join("\n");
+}

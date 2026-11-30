@@ -57,3 +57,7 @@ Note automatique, calculée par la base (`private_works_note`) uniquement à par
 | Demandeur identifié | 0–1 | SIREN valide = 1 |
 
 La note mesure l'intérêt du chantier, pas la qualité du maître d'ouvrage.
+
+## Ajout du 30/11/2026 — « Préparer ma prise de contact »
+
+Sur chaque chantier de la page publique, un bouton prépare un brouillon de message pour le maître d'ouvrage : faits du permis (projet, lieu, date d'autorisation) + entreprise, métier, références et coordonnées saisis par le visiteur. Le texte est généré dans le navigateur, rien n'est envoyé par MajestiOS ; le visiteur relit et envoie lui-même. Les champs saisis sont mémorisés localement (navigateur) pour les chantiers suivants.

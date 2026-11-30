@@ -1,6 +1,6 @@
 import { ANNONCES_SUPABASE } from "./annonces-config.mjs";
 import { sessionToken, rpcHeaders } from "./visiteur-limite.mjs";
-import { buildRequest, normalize, metaText, DESTINATIONS } from "./chantiers-prives-public.mjs";
+import { buildRequest, normalize, metaText, buildContactMessage, DESTINATIONS } from "./chantiers-prives-public.mjs";
 
 const root = document.querySelector("#chantiers-prives");
 if (root) {
@@ -13,6 +13,31 @@ if (root) {
     return r.json();
   };
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const MEMO = "majestios.prise-de-contact";
+  const lireMemo = () => { try { return JSON.parse(localStorage.getItem(MEMO) || "{}") || {}; } catch { return {}; } };
+  const ecrireMemo = (v) => { try { localStorage.setItem(MEMO, JSON.stringify(v)); } catch { /* sans importance */ } };
+  const contactBox = (c) => {
+    const d = el("details", "annonce-contact"); d.append(el("summary", "", "Préparer ma prise de contact"));
+    const f = el("form", "annonce-contact-form"); f.noValidate = true;
+    f.innerHTML = '<label class="form-field">Votre entreprise<input name="entreprise" maxlength="120" required></label><label class="form-field">Votre métier<input name="metier" maxlength="80" placeholder="Ex. : électricité, plomberie, gros œuvre" required></label><label class="form-field">Vos références (une par ligne, facultatif)<textarea name="references" rows="3" maxlength="800"></textarea></label><label class="form-field">Vos coordonnées (facultatif)<input name="contact" maxlength="160" placeholder="Téléphone, e-mail"></label>';
+    const memo = lireMemo(); for (const k of ["entreprise", "metier", "references", "contact"]) if (memo[k]) f.elements[k].value = memo[k];
+    const go = el("button", "button-primary button-compact", "Préparer le message"); go.type = "submit";
+    const sortie = el("textarea", ""); sortie.rows = 9; sortie.readOnly = true; sortie.hidden = true; sortie.setAttribute("aria-label", "Message à copier");
+    const copier = el("button", "button-primary button-compact", "Copier le message"); copier.type = "button"; copier.hidden = true;
+    const info = el("p", "small-note", ""); info.setAttribute("role", "status");
+    f.append(go, sortie, copier, info);
+    f.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const v = Object.fromEntries(new FormData(f).entries());
+      const msg = buildContactMessage({ chantier: c, ...v });
+      if (!msg) { info.textContent = "Indiquez votre entreprise et votre métier."; return; }
+      ecrireMemo({ entreprise: v.entreprise, metier: v.metier, references: v.references, contact: v.contact });
+      sortie.value = msg; sortie.hidden = false; copier.hidden = false;
+      info.textContent = "Relisez, adaptez, puis envoyez-le vous-même au maître d'ouvrage (courrier, LinkedIn ou coordonnées de l'entreprise). Rien n'est envoyé par MajestiOS.";
+    });
+    copier.addEventListener("click", async () => { try { await navigator.clipboard.writeText(sortie.value); info.textContent = "Message copié."; } catch { sortie.select(); info.textContent = "Sélectionnez le texte et copiez-le (Ctrl+C)."; } });
+    d.append(f); return d;
+  };
   const load = async (reset) => {
     if (loading) { if (reset) pending = true; return; } loading = true;
     if (reset) { page = 0; list.replaceChildren(); }
@@ -24,6 +49,7 @@ if (root) {
         if (c.note !== null) { const n = el("p", "chantier-note", `Note ${c.note}/20`); if (c.noteDetail) n.title = c.noteDetail; card.append(n); }
         card.append(el("h3", "", c.nom), el("p", "", [c.type, c.nature, c.surface].filter(Boolean).join(" · ")), el("p", "small-note", [c.lieu, c.date ? `autorisé le ${c.date}` : null].filter(Boolean).join(" · ")));
         if (c.noteDetail) card.append(el("p", "small-note", "Note : " + c.noteDetail));
+        card.append(contactBox(c));
         list.append(card);
       }
       status.textContent = rows.length || page ? "" : "Aucun chantier trouvé : essayez un autre département.";
