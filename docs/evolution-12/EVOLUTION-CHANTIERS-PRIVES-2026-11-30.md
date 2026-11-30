@@ -21,3 +21,12 @@ Un lot contenant deux fois le même permis faisait échouer l'enregistrement : l
 
 ## Production
 Migrations appliquées, fonction déployée, remplissage initial par une tâche temporaire toutes les 2 minutes (retirée une fois la base complète), site publié (PR #133).
+
+## Ajouts du 30/11/2026 (après la première livraison)
+- **Accueil** : deux cartes, « Marchés publics » (BOAMP, DECP) et « Marchés privés » (permis de construire, SDES).
+- **Page Marchés privés (publique)** : ouvre sur les chantiers autorisés (500 m² et plus, 12 derniers mois), filtres département et type de bâtiment. Sans compte : nom de l'entreprise, commune, type, surface, date ; ni SIREN ni adresse précise (ils restent dans Cheexpeer). Les annonces des entreprises restent sous les chantiers.
+- **BODACC** : réservé à la veille des entreprises (lien depuis la page Marchés privés), il n'est plus présenté comme source des marchés privés.
+- **Cheexpeer, onglet Chantiers privés** : trois boutons par chantier (entreprises du métier près du chantier ; dirigeant du maître d'ouvrage via l'annuaire officiel ; téléphone et e-mail via la mission fiches de contacts) et alertes « nouveaux chantiers » propres à chaque membre (limite de 10), comparées à la date de première apparition du permis dans la base.
+- **Qualité des données** : accents abîmés de la source nettoyés à l'enregistrement ; dates d'autorisation postérieures à aujourd'hui ignorées.
+- **Décision du propriétaire** : seuil public maintenu à 500 m² pour le moment ; Cheexpeer garde 100 m².
+- **Pistes** : permis de logements neufs (promoteurs, lotissements) ; alertes par e-mail.
