@@ -8,11 +8,13 @@ export const CODES_NAF = ["41.20A", "41.20B", "42.11Z", "42.12Z", "42.13A", "42.
   "43.11Z", "43.12A", "43.12B", "43.13Z", "43.21A", "43.21B", "43.22A", "43.22B", "43.29A", "43.29B", "43.31Z", "43.32A", "43.32B", "43.32C", "43.33Z", "43.34Z", "43.39Z",
   "43.91A", "43.91B", "43.99A", "43.99B", "43.99C", "43.99D", "43.99E"];
 const PAR_PAGE = 25;
+// Seulement les entreprises déclarant au moins un salarié (la place disponible sur l'offre gratuite ne permet pas de tout charger).
+const TRANCHES_SALARIES = ["01", "02", "03", "11", "12", "21", "22", "31", "32", "41", "42", "51", "52", "53"];
 const SIMULTANES = 4;
 const txt = (v, max = 200) => { const s = String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max); return s || null; };
 const nombre = (v) => { const n = Number(v); return Number.isFinite(n) && n !== 0 ? n : null; };
 
-/** Un résultat de l'annuaire -> une entreprise. Écartée si SIREN invalide, non diffusible ou hors codes du bâtiment. */
+/** Un résultat de l'annuaire -> une entreprise. Écartée si SIREN invalide, non diffusible, hors codes du bâtiment ou sans salarié déclaré. */
 export function transformerEntreprise(r) {
   const siren = String(r?.siren ?? "").replace(/\s/g, "");
   if (!/^\d{9}$/.test(siren)) return null;
@@ -20,6 +22,7 @@ export function transformerEntreprise(r) {
   if (!nom || /NON[- ]DIFFUSIBLE/i.test(nom) || (r?.statut_diffusion != null && r.statut_diffusion !== "O")) return null;
   const naf = txt(r?.activite_principale ?? r?.siege?.activite_principale, 8);
   if (!naf || !CODES_NAF.includes(naf)) return null;
+  if (!TRANCHES_SALARIES.includes(String(r?.tranche_effectif_salarie ?? ""))) return null;
   const s = r?.siege ?? {};
   const siret = String(s.siret ?? "").replace(/\s/g, "");
   const date = /^\d{4}-\d{2}-\d{2}/.test(String(r?.date_creation ?? "")) ? String(r.date_creation).slice(0, 10) : null;
@@ -76,6 +79,7 @@ export async function synchroniserAnnuaireBatiment(admin, { fetchImpl = fetch, b
       u.searchParams.set("activite_principale", CODES_NAF[c]);
       u.searchParams.set("departement", t.dep);
       u.searchParams.set("etat_administratif", "A");
+      u.searchParams.set("tranche_effectif_salarie", TRANCHES_SALARIES.join(","));
       u.searchParams.set("per_page", String(PAR_PAGE));
       u.searchParams.set("page", String(t.pg));
       const rep = await fetchImpl(u, { signal: AbortSignal.timeout(20000), headers: { Accept: "application/json", "User-Agent": "MajestiOS/1.0 (annuaire du bâtiment)" } });
