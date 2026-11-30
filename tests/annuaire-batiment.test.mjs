@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { transformerEntreprise, synchroniserAnnuaireBatiment, CODES_NAF } from "../supabase/functions/_shared/annuaire-batiment-core.mjs";
 
-const ok = { siren: "123456789", nom_complet: "ELEC DUPONT", activite_principale: "43.21A", nature_juridique: "5710", tranche_effectif_salarie: "11", categorie_entreprise: "PME", date_creation: "2010-05-01",
+const ok = { siren: "123456789", nom_complet: "ELEC DUPONT", activite_principale: "43.21A", tranche_effectif_salarie: "11", nature_juridique: "5710", tranche_effectif_salarie: "11", categorie_entreprise: "PME", date_creation: "2010-05-01",
   siege: { siret: "12345678900011", adresse: "1 RUE X 86000 POITIERS", code_postal: "86000", libelle_commune: "POITIERS", departement: "86", latitude: "46.58", longitude: "0.34" } };
 
 test("entreprise du bâtiment : champs officiels, rien d'inventé", () => {
@@ -15,6 +15,8 @@ test("écartées : SIREN invalide, non diffusible, hors bâtiment", () => {
   assert.equal(transformerEntreprise({ ...ok, nom_complet: "[NON-DIFFUSIBLE]" }), null);
   assert.equal(transformerEntreprise({ ...ok, statut_diffusion: "P" }), null);
   assert.equal(transformerEntreprise({ ...ok, activite_principale: "56.10A" }), null);
+  assert.equal(transformerEntreprise({ ...ok, tranche_effectif_salarie: "NN" }), null);
+  assert.equal(transformerEntreprise({ ...ok, tranche_effectif_salarie: "00" }), null);
   assert.ok(CODES_NAF.length === 34 && !CODES_NAF.some((c) => c.startsWith('41.10')));
 });
 function faux() {
