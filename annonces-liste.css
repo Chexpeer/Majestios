@@ -17,7 +17,7 @@
 html body main #chantiers-prives{background:rgba(7,18,37,.55)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(213,181,108,.45)!important;border-radius:16px;padding:20px!important;color:#fff!important}
 html body main #chantiers-prives :is(h2,h3,p,label,.small-note,.interactive-map-status){color:#fff!important;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 #chantiers-liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
-#chantiers-liste .annonce-card{background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:14px 16px;min-width:0}
+html body main #chantiers-liste article.annonce-card{display:block!important;background:rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(213,181,108,.6)!important;border-radius:14px!important;padding:14px 16px!important;min-width:0;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 #chantiers-liste .annonce-card h3{margin:0 0 6px;font-size:1.05rem}
 #chantiers-liste .annonce-card p{margin:2px 0}
 @media (max-width:640px){#chantiers-liste{grid-template-columns:1fr}}
