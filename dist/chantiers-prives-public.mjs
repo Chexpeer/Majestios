@@ -10,6 +10,13 @@ export function buildRequest({ departement, destination, page = 0, famille } = {
     p_famille: famille === "logements" || famille === "locaux" ? famille : null
   };
 }
+export const NOTE_MAX = Object.freeze({ taille: 10, avancement: 3, fraicheur: 4, nature: 2, demandeur: 1 });
+const NOTE_NOMS = Object.freeze({ taille: "taille", avancement: "avancement", fraicheur: "fraîcheur", nature: "nature", demandeur: "demandeur identifié" });
+/** Détail lisible de la note /20 (calculée par la base à partir des données officielles du permis). */
+export function noteDetailTexte(d) {
+  if (!d || typeof d !== "object") return null;
+  return Object.keys(NOTE_MAX).map((k) => `${NOTE_NOMS[k]} ${Math.max(0, Math.min(NOTE_MAX[k], Number(d[k]) || 0))}/${NOTE_MAX[k]}`).join(" · ");
+}
 export const natureLabel = (n) => (Number(n) === 1 ? "Construction neuve" : Number(n) > 1 ? "Travaux sur bâtiment existant" : null);
 export function normalize(rows) {
   return (Array.isArray(rows) ? rows : []).filter((r) => r && r.demandeur_nom).map((r) => ({
@@ -18,6 +25,8 @@ export function normalize(rows) {
     type: r.famille === "logements" ? `Logements neufs${Number(r.nb_logements) ? ` : ${Number(r.nb_logements).toLocaleString("fr-FR")} logements` : ""}` : (DESTINATIONS[Number(r.destination_principale)] ?? "Bâtiment d'activité"),
     nature: natureLabel(r.nature_projet),
     surface: r.surface_m2 != null ? `${Number(r.surface_m2).toLocaleString("fr-FR")} m²${r.famille === "logements" ? " habitables" : ""}` : null,
+    note: Number.isFinite(Number(r.note)) ? Math.max(0, Math.min(20, Math.round(Number(r.note)))) : null,
+    noteDetail: noteDetailTexte(r.note_detail),
     date: /^\d{4}-\d{2}-\d{2}$/.test(String(r.date_autorisation ?? "")) ? String(r.date_autorisation).split("-").reverse().join("/") : null
   }));
 }

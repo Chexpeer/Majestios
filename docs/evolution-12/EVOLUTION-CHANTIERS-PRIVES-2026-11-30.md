@@ -43,3 +43,17 @@ Migrations appliquées, fonction déployée, remplissage initial par une tâche 
 
 - Un compteur doré sur l'onglet « Chantiers privés » de Cheexpeer indique le nombre de nouveaux chantiers (permis uniques, toutes alertes confondues) apparus depuis la dernière visite. Il tombe à zéro avec « Marquer comme vu ».
 - Pas d'envoi d'e-mail : il manque un service d'envoi dédié et un nom de domaine (voir l'audit produit). À brancher plus tard.
+
+## Ajout du 30/11/2026 — note /20 des chantiers
+
+Note automatique, calculée par la base (`private_works_note`) uniquement à partir des données officielles du permis ; le détail s'affiche sur chaque chantier (public et Cheexpeer) et la liste est classée par note.
+
+| Critère | Points | Règle |
+|---|---|---|
+| Taille | 0–10 | locaux : ≥20 000 m² = 10 ; ≥5 000 = 8 ; ≥2 000 = 6 ; ≥1 000 = 5 ; ≥500 = 4 ; ≥100 = 2. Logements : ≥100 = 10 ; ≥50 = 8 ; ≥20 = 6 ; ≥10 = 5 ; ≥5 = 3 |
+| Avancement | 0–3 | chantier commencé = 3 ; autorisé = 1 |
+| Fraîcheur | 0–4 | autorisation ≤30 j = 4 ; ≤90 j = 3 ; ≤180 j = 2 ; ≤365 j = 1 |
+| Nature | 0–2 | construction neuve = 2 ; travaux sur existant = 1 |
+| Demandeur identifié | 0–1 | SIREN valide = 1 |
+
+La note mesure l'intérêt du chantier, pas la qualité du maître d'ouvrage.
