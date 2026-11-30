@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { ANNONCES_SUPABASE } from "./annonces-config.mjs";
 import { MAX_ALERTES, buildAlertFromFilters, alertRequest, countNew } from "./alertes-marches.mjs";
-import { chantiersRequest, resumePermis } from "./chantiers-prives-ui.mjs";
+import { chantiersRequest, resumePermis, destinationLibelle } from "./chantiers-prives-ui.mjs";
 import { METIERS_CHANTIER, departementsRegion, SIREN_RE, entrepriseDepuisAnnuaire, classerChantiers, buildSubmitPayload, buildDecisionPayload, buildProspectsPayload, buildAnalysePayload, buildProspectsFromAnalysis, buildOpportunitePayload, buildFichesPayload, buildMemoirePayload, MISSION_TYPE_MEMOIRE, fichesToCsv, MISSION_TYPE_FICHES, MISSION_TYPE_OPPORTUNITE, MISSION_TYPE_ANALYSE, callApi, statusLabel, APPROVAL_LABELS, MISSION_TYPE_PROSPECTS, prospectsToCsv, prospectsFilename } from "./cheexpeer-command.mjs";
 
 // Projet cible : MajestiOS-Test (les API Cheexpeer n'existent que là). Même configuration que la relecture des annonces.
@@ -524,6 +524,37 @@ priForm.addEventListener("submit", async (event) => {
     li.append(b, d, c, fiche); priList.append(li);
   }
 });
+// Alertes « nouveaux chantiers privés » : propres à chaque membre, comparées à la date de première apparition du permis dans la base.
+const priAlertes = $("#cx-pri-alertes"), priAlerteBtn = $("#cx-pri-alerte"), priAlerteStatus = $("#cx-pri-alerte-status"), MAX_ALERTES_PRIVEES = 10;
+async function afficherAlertesPrivees() {
+  priAlertes.replaceChildren();
+  let alertes, error;
+  try { ({ data: alertes, error } = await supabase.from("private_works_alerts").select("id,label,departement,destination,surface_min,last_seen_at").order("created_at")); } catch { return; }
+  if (error || !alertes?.length) return;
+  priAlertes.append(el("h3", "", "Mes alertes chantiers privés"));
+  for (const a of alertes) {
+    const row = el("div", "cx-alerte"), etat = el("strong", "", "…"), zone = el("ul", "cx-alerte-liste"); zone.hidden = true;
+    const voir = el("button", "cx-secondary", "Voir"), vu = el("button", "cx-secondary", "Marquer comme vu"), sup = el("button", "cx-secondary", "Supprimer");
+    for (const b of [voir, vu, sup]) b.type = "button";
+    let nouveaux = [];
+    supabase.rpc("cheexpeer_chantiers_nouveaux", { p_departement: a.departement, p_destination: a.destination, p_surface_min: a.surface_min, p_depuis: a.last_seen_at }).then(({ data }) => { nouveaux = data || []; etat.textContent = nouveaux.length ? `${nouveaux.length}${nouveaux.length >= 50 ? "+" : ""} nouveau(x)` : "rien de nouveau"; });
+    voir.addEventListener("click", () => { zone.replaceChildren(); for (const m of nouveaux) zone.append(el("li", "", `${m.demandeur_nom} · SIREN ${m.demandeur_siren} · ${destinationLibelle(m.destination_principale)} · ${m.surface_locaux_creee_m2 != null ? Math.round(m.surface_locaux_creee_m2) + " m²" : "—"} · ${m.localite || "—"} (${m.departement})`)); if (!nouveaux.length) zone.append(el("li", "", "Rien de nouveau depuis votre dernière consultation.")); zone.hidden = !zone.hidden; });
+    vu.addEventListener("click", async () => { await supabase.from("private_works_alerts").update({ last_seen_at: new Date().toISOString() }).eq("id", a.id); afficherAlertesPrivees(); });
+    sup.addEventListener("click", async () => { await supabase.from("private_works_alerts").delete().eq("id", a.id); afficherAlertesPrivees(); });
+    row.append(el("span", "", a.label), etat, voir, vu, sup); priAlertes.append(row, zone);
+  }
+}
+priAlerteBtn.addEventListener("click", async () => {
+  const f = priForm.elements, r = chantiersRequest({ departement: f.departement.value, destination: f.destination.value, surfaceMin: f.surface.value });
+  priAlerteBtn.disabled = true;
+  const { data: existantes } = await supabase.from("private_works_alerts").select("id").limit(MAX_ALERTES_PRIVEES);
+  if ((existantes?.length || 0) >= MAX_ALERTES_PRIVEES) { say(priAlerteStatus, `Vous avez déjà ${MAX_ALERTES_PRIVEES} alertes : supprimez-en une.`, true); priAlerteBtn.disabled = false; return; }
+  const label = `${r.p_departement ? "Département " + r.p_departement : "Toute la France"} · ${r.p_destination ? destinationLibelle(r.p_destination) : "tous bâtiments"} · au moins ${r.p_surface_min} m²`;
+  const { error } = await supabase.from("private_works_alerts").insert({ label, departement: r.p_departement, destination: r.p_destination, surface_min: r.p_surface_min });
+  say(priAlerteStatus, error ? "Alerte non créée : réessayez." : "Alerte créée : vous verrez ici les nouveaux chantiers à chaque visite.", !!error);
+  priAlerteBtn.disabled = false; await afficherAlertesPrivees();
+});
+afficherAlertesPrivees();
 const prospectsForm = $("#cx-prospects"), prospectsStatus = $("#cx-pro-status");
 prospectsForm.addEventListener("submit", async (event) => {
   event.preventDefault();
