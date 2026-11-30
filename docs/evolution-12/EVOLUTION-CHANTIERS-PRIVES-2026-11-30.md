@@ -61,3 +61,11 @@ La note mesure l'intérêt du chantier, pas la qualité du maître d'ouvrage.
 ## Ajout du 30/11/2026 — « Préparer ma prise de contact »
 
 Sur chaque chantier de la page publique, un bouton prépare un brouillon de message pour le maître d'ouvrage : faits du permis (projet, lieu, date d'autorisation) + entreprise, métier, références et coordonnées saisis par le visiteur. Le texte est généré dans le navigateur, rien n'est envoyé par MajestiOS ; le visiteur relit et envoie lui-même. Les champs saisis sont mémorisés localement (navigateur) pour les chantiers suivants.
+
+## Fiche détaillée et annuaire du bâtiment (30/11/2026)
+
+- **Fiche détaillée** : bouton « Voir le détail » sur chaque chantier (adresse, surfaces par usage, terrain, dates de travaux, forme juridique, activité en clair, lien vers la fiche officielle). L'adresse n'est exposée que pour une société identifiée (SIREN valide, forme juridique hors entrepreneur individuel). Migration `20261130001000` (production appliquée).
+- **Annuaire du bâtiment** : table `building_companies` (siège des entreprises actives NAF 41.20, 42 et 43), source `dinum_annuaire_btp` (annuaire officiel DINUM, données Sirene), fonction `cheexpeer-annuaire-batiment-sync` (reprise possible, 4 appels en parallèle, arrêt propre sur limite de débit, non-diffusibles écartés). Migration `20261130001100` appliquée sur **Test seulement**.
+- Les promoteurs (NAF 41.10) sont volontairement exclus : ce sont des maîtres d'ouvrage. Leur libellé d'activité sert seulement à décrire les demandeurs de permis.
+- **Volume mesuré** : environ 340 octets par entreprise ; le chargement national complet est estimé à 600 000–700 000 entreprises, soit environ 250 Mo. La base de production fait déjà environ 323 Mo et l'offre Supabase est gratuite (limite 500 Mo) : **ne pas lancer en production avant décision du propriétaire** (offre payante ou périmètre réduit).
+- Chargement estimé : plusieurs heures réparties sur des appels de 90 s (planification à prévoir toutes les 2 minutes, le 1er du mois, une fois la décision prise).
