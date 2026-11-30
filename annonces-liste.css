@@ -21,3 +21,9 @@ html body main #chantiers-liste article.annonce-card{display:block!important;bac
 #chantiers-liste .annonce-card h3{margin:0 0 6px;font-size:1.05rem}
 #chantiers-liste .annonce-card p{margin:2px 0}
 @media (max-width:640px){#chantiers-liste{grid-template-columns:1fr}}
+#recherche-privee .annonce-filtres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;margin:12px 0;align-items:end}
+#recherche-privee .form-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+#recherche-privee .form-field select,#recherche-privee .form-field input{width:100%;box-sizing:border-box;height:42px;margin:0}
+#recherche-privee .annonce-filtres button{height:42px}
+@media (max-width:900px){#recherche-privee .annonce-filtres{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){#recherche-privee .annonce-filtres{grid-template-columns:1fr}}
