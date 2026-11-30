@@ -182,7 +182,7 @@ for (const page of rubricSearchPages) {
   assert(exists(page), "Recherche par rubrique : page absente : " + page);
   if (exists(page)) {
     const html = fs.readFileSync(resolveFile(root, page), "utf8");
-    if (page === "reputation-virtuelle.html") {
+    if ((page === "reputation-virtuelle.html" || page === "marches-prives.html")) {
       assert(!html.includes('src="rubric-search.js"'), page + " : le moteur de recherche partagé ne doit pas être chargé sur cette page");
     } else {
       assert(html.includes('src="rubric-search.js"'), page + " : module de recherche par rubrique non chargé");

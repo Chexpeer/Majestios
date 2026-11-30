@@ -266,7 +266,7 @@ for (const page of ["marches-publics.html","developpement-commercial.html","pros
   "categorie-plomberie-chauffage.html","categorie-maintenance.html","faq.html","nous-rejoindre.html",
   "vision-majestios.html","qualification-entreprises.html","resultats-recherche.html"]) {
   const html = read(page);
-  if (page === "reputation-virtuelle.html") {
+  if ((page === "reputation-virtuelle.html" || page === "marches-prives.html")) {
     assert(!html.includes('src="rubric-search.js"'),
       "Réputation virtuelle : le moteur de recherche partagé ne doit pas être chargé sur cette page");
   } else {
