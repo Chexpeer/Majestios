@@ -7,10 +7,10 @@ test("requête publique : valeurs invalides ignorées, page bornée", () => {
   assert.deepEqual(buildRequest({ departement: "x;--", destination: "1", page: -4 }), { p_department: null, p_destination: null, p_offset: 0, p_famille: null });
   assert.equal(buildRequest({ page: 999 }).p_offset, 200);
 });
-test("normalisation : ni SIREN ni adresse précise", () => {
-  const [c] = normalize([{ demandeur_nom: "ACME", localite: "NICE", departement: "06", destination_principale: 3, nature_projet: 1, surface_m2: 15118, date_autorisation: "2026-05-13", demandeur_siren: "123456789", adresse: "1 rue X" }]);
+test("normalisation : adresse et registre seulement si la base les fournit", () => {
+  const [c] = normalize([{ demandeur_nom: "ACME", localite: "NICE", departement: "06", destination_principale: 3, nature_projet: 1, surface_m2: 15118, date_autorisation: "2026-05-13", }]);
   assert.equal(c.nom, "ACME"); assert.equal(c.type, "Bureaux"); assert.equal(c.nature, "Construction neuve"); assert.equal(c.date, "13/05/2026");
-  assert.equal(JSON.stringify(c).includes("123456789"), false); assert.equal(JSON.stringify(c).includes("rue"), false);
+  assert.equal(c.adresse, null); assert.equal(c.siren, null); assert.deepEqual(c.detail, []);
   assert.deepEqual(normalize(null), []);
 });
 test("bandeau de transparence", () => {
