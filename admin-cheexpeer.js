@@ -526,8 +526,15 @@ priForm.addEventListener("submit", async (event) => {
 });
 // Alertes « nouveaux chantiers privés » : propres à chaque membre, comparées à la date de première apparition du permis dans la base.
 const priAlertes = $("#cx-pri-alertes"), priAlerteBtn = $("#cx-pri-alerte"), priAlerteStatus = $("#cx-pri-alerte-status"), MAX_ALERTES_PRIVEES = 10;
+const priOnglet = document.querySelector('[data-tab="prives"]');
+function badgeChantiers(total) {
+  priOnglet?.querySelector(".cx-badge")?.remove();
+  if (!total) return;
+  const b = el("span", "cx-badge", total >= 50 ? "50+" : String(total)); b.title = "Nouveaux chantiers depuis votre dernière visite"; priOnglet?.append(b);
+}
 async function afficherAlertesPrivees() {
-  priAlertes.replaceChildren();
+  priAlertes.replaceChildren(); badgeChantiers(0);
+  const vusNouveaux = new Set();
   let alertes, error;
   try { ({ data: alertes, error } = await supabase.from("private_works_alerts").select("id,label,departement,destination,surface_min,last_seen_at").order("created_at")); } catch { return; }
   if (error || !alertes?.length) return;
@@ -537,8 +544,8 @@ async function afficherAlertesPrivees() {
     const voir = el("button", "cx-secondary", "Voir"), vu = el("button", "cx-secondary", "Marquer comme vu"), sup = el("button", "cx-secondary", "Supprimer");
     for (const b of [voir, vu, sup]) b.type = "button";
     let nouveaux = [];
-    supabase.rpc("cheexpeer_chantiers_nouveaux", { p_departement: a.departement, p_destination: a.destination, p_surface_min: a.surface_min, p_depuis: a.last_seen_at }).then(({ data }) => { nouveaux = data || []; etat.textContent = nouveaux.length ? `${nouveaux.length}${nouveaux.length >= 50 ? "+" : ""} nouveau(x)` : "rien de nouveau"; });
-    voir.addEventListener("click", () => { zone.replaceChildren(); for (const m of nouveaux) zone.append(el("li", "", `${m.demandeur_nom} · SIREN ${m.demandeur_siren} · ${destinationLibelle(m.destination_principale)} · ${m.surface_locaux_creee_m2 != null ? Math.round(m.surface_locaux_creee_m2) + " m²" : "—"} · ${m.localite || "—"} (${m.departement})`)); if (!nouveaux.length) zone.append(el("li", "", "Rien de nouveau depuis votre dernière consultation.")); zone.hidden = !zone.hidden; });
+    supabase.rpc("cheexpeer_chantiers_nouveaux", { p_departement: a.departement, p_destination: a.destination, p_surface_min: a.surface_min, p_depuis: a.last_seen_at }).then(({ data }) => { nouveaux = data || []; for (const m of nouveaux) vusNouveaux.add(m.num_dau); badgeChantiers(vusNouveaux.size); etat.textContent = nouveaux.length ? `${nouveaux.length}${nouveaux.length >= 50 ? "+" : ""} nouveau(x)` : "rien de nouveau"; });
+    voir.addEventListener("click", () => { zone.replaceChildren(); for (const m of nouveaux) zone.append(el("li", "", `${m.demandeur_nom} · SIREN ${m.demandeur_siren} · ${destinationLibelle(m.destination_principale)} · ${m.destination_principale === 1 ? "logements neufs" : m.surface_locaux_creee_m2 != null ? Math.round(m.surface_locaux_creee_m2) + " m²" : "—"} · ${m.localite || "—"} (${m.departement})`)); if (!nouveaux.length) zone.append(el("li", "", "Rien de nouveau depuis votre dernière consultation.")); zone.hidden = !zone.hidden; });
     vu.addEventListener("click", async () => { await supabase.from("private_works_alerts").update({ last_seen_at: new Date().toISOString() }).eq("id", a.id); afficherAlertesPrivees(); });
     sup.addEventListener("click", async () => { await supabase.from("private_works_alerts").delete().eq("id", a.id); afficherAlertesPrivees(); });
     row.append(el("span", "", a.label), etat, voir, vu, sup); priAlertes.append(row, zone);

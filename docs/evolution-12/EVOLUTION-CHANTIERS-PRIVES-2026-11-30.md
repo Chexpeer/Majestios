@@ -38,3 +38,8 @@ Migrations appliquées, fonction déployée, remplissage initial par une tâche 
 - Champs ajoutés : nombre de logements (total, collectifs, individuels), surface habitable.
 - Mise à jour : fonction `cheexpeer-logements-sync`, cron mensuel `logements-prives-mensuel` (le 1er, 11 h–14 h UTC). Le retrait des permis sortis de la fenêtre est limité à chaque source (`cheexpeer_chantiers_finish_v2`).
 - Côté équipe : filtre « Famille » dans l'onglet Chantiers privés. Côté public : filtre « Type de chantier » (bâtiments d'activité ≥ 500 m², logements neufs ≥ 5 logements).
+
+## Ajout du 30/11/2026 — compteur des nouveaux chantiers
+
+- Un compteur doré sur l'onglet « Chantiers privés » de Cheexpeer indique le nombre de nouveaux chantiers (permis uniques, toutes alertes confondues) apparus depuis la dernière visite. Il tombe à zéro avec « Marquer comme vu ».
+- Pas d'envoi d'e-mail : il manque un service d'envoi dédié et un nom de domaine (voir l'audit produit). À brancher plus tard.
