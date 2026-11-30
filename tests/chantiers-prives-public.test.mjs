@@ -42,7 +42,8 @@ test("fiche détaillée : adresse, surfaces, dates, forme, APE, lien registre", 
   assert.equal(d["Surfaces créées"].includes("Bureaux"), false);
   assert.equal(d["Début des travaux déclaré"], "30/09/2026");
   assert.equal(d["Forme juridique"], "SAS");
-  assert.equal(d["Activité du demandeur (code APE)"], "46.73A");
+  assert.equal(d["Activité du demandeur"], "Commerce de gros de bois et de matériaux de construction (46.73A)");
+  assert.equal(Object.fromEntries(ficheDetail({ demandeur_ape: "99.99Z" }))["Activité du demandeur"], "code APE 99.99Z");
   assert.equal(sirenLien(r), "https://annuaire-entreprises.data.gouv.fr/entreprise/123456789");
   assert.deepEqual(ficheDetail({}), []);
   assert.equal(sirenLien({ demandeur_siren: "abc" }), null);
