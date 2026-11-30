@@ -30,3 +30,11 @@ Migrations appliquées, fonction déployée, remplissage initial par une tâche 
 - **Qualité des données** : accents abîmés de la source nettoyés à l'enregistrement ; dates d'autorisation postérieures à aujourd'hui ignorées.
 - **Décision du propriétaire** : seuil public maintenu à 500 m² pour le moment ; Cheexpeer garde 100 m².
 - **Pistes** : permis de logements neufs (promoteurs, lotissements) ; alertes par e-mail.
+
+## Ajout du 30/11/2026 — logements neufs (promoteurs, lotisseurs)
+
+- Deuxième famille dans la même base `private_works_permits` : source `sdes_sitadel_logements` (SDES Sitadel « logements », fichier DiDo 8b35affb-55fc-4c1f-915b-7750f974446a).
+- Règle : permis autorisés ou commencés sur 12 mois, **au moins 5 logements créés**, demandeur **personne morale** (SIREN valide) : aucun particulier. Environ 6 500 permis par an.
+- Champs ajoutés : nombre de logements (total, collectifs, individuels), surface habitable.
+- Mise à jour : fonction `cheexpeer-logements-sync`, cron mensuel `logements-prives-mensuel` (le 1er, 11 h–14 h UTC). Le retrait des permis sortis de la fenêtre est limité à chaque source (`cheexpeer_chantiers_finish_v2`).
+- Côté équipe : filtre « Famille » dans l'onglet Chantiers privés. Côté public : filtre « Type de chantier » (bâtiments d'activité ≥ 500 m², logements neufs ≥ 5 logements).
