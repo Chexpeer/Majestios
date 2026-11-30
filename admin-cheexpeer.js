@@ -490,7 +490,7 @@ priForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const f = priForm.elements, button = priForm.querySelector("button[type=submit]");
   button.disabled = true; say(priStatus, "Recherche…"); priList.replaceChildren();
-  const { data, error } = await supabase.rpc("cheexpeer_chantiers_liste", chantiersRequest({ departement: f.departement.value, destination: f.destination.value, surfaceMin: f.surface.value }));
+  const { data, error } = await supabase.rpc("cheexpeer_chantiers_liste", chantiersRequest({ departement: f.departement.value, destination: f.destination.value, surfaceMin: f.surface.value, famille: f.famille.value }));
   button.disabled = false;
   if (error) { say(priStatus, "La recherche a échoué. Réessayez.", true); return; }
   say(priStatus, data?.length ? `${data.length} chantier(s), les plus récents en premier. Cliquez sur « Trouver les entreprises » : Cheexpeer fait le reste.` : "Aucun chantier trouvé avec ces critères (la base se remplit progressivement).");
@@ -545,7 +545,7 @@ async function afficherAlertesPrivees() {
   }
 }
 priAlerteBtn.addEventListener("click", async () => {
-  const f = priForm.elements, r = chantiersRequest({ departement: f.departement.value, destination: f.destination.value, surfaceMin: f.surface.value });
+  const f = priForm.elements, r = chantiersRequest({ departement: f.departement.value, destination: f.destination.value, surfaceMin: f.surface.value, famille: f.famille.value });
   priAlerteBtn.disabled = true;
   const { data: existantes } = await supabase.from("private_works_alerts").select("id").limit(MAX_ALERTES_PRIVEES);
   if ((existantes?.length || 0) >= MAX_ALERTES_PRIVEES) { say(priAlerteStatus, `Vous avez déjà ${MAX_ALERTES_PRIVEES} alertes : supprimez-en une.`, true); priAlerteBtn.disabled = false; return; }
