@@ -136,6 +136,8 @@
     "annonces-formulaire.js",
     "annonces-formulaire.css",
     "annonces-liste.mjs",
+    "chantiers-prives-public.mjs",
+    "chantiers-prives-public.js",
     "bandeau-annonces.mjs",
     "bandeau-annonces.css",
     "annonces-liste.js",
