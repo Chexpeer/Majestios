@@ -25,3 +25,11 @@ test("note : détail lisible et borné, pas de détail inventé", () => {
   assert.match(noteDetailTexte({ taille: 99, avancement: -3 }), /taille 10\/10 · avancement 0\/3/);
   assert.equal(normalize([{ demandeur_nom: "X", note: 19, note_detail: { taille: 10 } }])[0].note, 19);
 });
+
+import { buildContactMessage } from "../chantiers-prives-public.mjs";
+test("prise de contact : faits du permis + saisie, rien d'inventé", () => {
+  assert.equal(buildContactMessage({ chantier: {}, entreprise: "", metier: "" }), null);
+  const m = buildContactMessage({ chantier: { type: "Entrepôt", surface: "115 327 m²", lieu: "SAINT-SAULVE (59)", date: "04/11/2026" }, entreprise: "Elec Nord", metier: "électricité", references: "Entrepôt 40 000 m², Lille\n\nUsine, Douai", contact: "06 00 00 00 00" });
+  assert.match(m, /Entrepôt, 115 327 m²/); assert.match(m, /SAINT-SAULVE \(59\)/); assert.match(m, /04\/11\/2026/);
+  assert.match(m, /Elec Nord est spécialisée en électricité/); assert.match(m, /- Entrepôt 40 000 m², Lille\n- Usine, Douai/); assert.match(m, /06 00 00 00 00$/);
+});
