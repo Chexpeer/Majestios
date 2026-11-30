@@ -29,3 +29,10 @@ html body main #chantiers-liste article.annonce-card{display:block!important;bac
 @media (max-width:520px){#recherche-privee .annonce-filtres{grid-template-columns:1fr}}
 #chantiers-prives form[hidden],#annonces-privees form[hidden],#recherche-privee [hidden]{display:none!important}
 .chantier-note{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:#d7b66e;color:#10171d;font-weight:800;font-size:13px}
+#chantiers-liste .annonce-contact{margin-top:.6rem;width:100%;background:none;border:0;padding:0}
+#chantiers-liste .annonce-contact summary{display:inline-block;cursor:pointer;font-weight:800;font-size:14px;padding:9px 16px;border-radius:999px;background:#d7b66e;color:#10171d;border:0;list-style:none}
+#chantiers-liste .annonce-contact summary::-webkit-details-marker{display:none}
+#chantiers-liste .annonce-contact[open] summary{margin-bottom:10px}
+#chantiers-liste .annonce-contact-form{display:grid;gap:10px;margin-top:6px}
+#chantiers-liste .annonce-contact-form .form-field{display:flex;flex-direction:column;gap:6px;color:inherit}
+#chantiers-liste .annonce-contact-form input,#chantiers-liste .annonce-contact-form textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.95);color:#10171d;font:inherit}
