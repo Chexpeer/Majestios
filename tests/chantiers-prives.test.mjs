@@ -35,7 +35,7 @@ function faux(derniere = null) {
         update() { return q; } };
       return q;
     },
-    rpc: async (n, a) => { appels.push([n, a]); return { data: n.endsWith("finish") ? 3 : 1, error: null }; },
+    rpc: async (n, a) => { appels.push([n, a]); return { data: n.includes("finish") ? 3 : 1, error: null }; },
   };
   return { admin, appels };
 }
@@ -57,7 +57,7 @@ test("synchronisation : pages de 100, filtre département et date, fin du passag
   assert.match(urls[0], /DATE_REELLE_AUTORISATION=gte%3A\d{4}-\d{2}-\d{2}/);
   assert.match(urls[0], /ETAT_DAU=in%3A2%2C5/);
   assert.match(urls[0], /SURF_LOC_CREEE=gte%3A100/);
-  assert.equal(appels.filter(([n]) => n === "cheexpeer_chantiers_upsert").length, 1);
+  assert.equal(appels.filter(([n]) => n === "cheexpeer_chantiers_upsert_v2").length, 1);
 });
 
 test("appel automatique : ignoré si récent", async () => {
@@ -66,4 +66,24 @@ test("appel automatique : ignoré si récent", async () => {
   const r = await synchroniserChantiers(admin, { fetchImpl: async () => { reseau++; return { ok: true, json: async () => ({}) }; }, planifie: true });
   assert.equal(r.ignore, true);
   assert.equal(reseau, 0);
+});
+
+test("logements : seuil 5 logements, source dédiée, fin limitée à cette source", async () => {
+  const { admin, appels } = faux();
+  const urls = [];
+  const fetchImpl = async (u) => {
+    urls.push(String(u));
+    const dep = new URL(u).searchParams.get("DEP_CODE");
+    return { ok: true, json: async () => ({ total: 0, data: dep === "eq:01" ? [
+      { NUM_DAU: "0100012600001", ETAT_DAU: 2, SIREN_DEM: "123456789", NB_LGT_TOT_CREES: 13, SURF_HAB_CREEE: 1295 },
+      { NUM_DAU: "0100012600002", ETAT_DAU: 2, SIREN_DEM: "123456789", NB_LGT_TOT_CREES: 2 }] : [] }) };
+  };
+  const r = await synchroniserChantiers(admin, { fetchImpl, famille: "logements", now: () => 1795000000000 });
+  assert.equal(r.gardees, 1);
+  assert.match(urls[0], /8b35affb/);
+  assert.match(urls[0], /NB_LGT_TOT_CREES=gte%3A5/);
+  const up = appels.find(([n]) => n === "cheexpeer_chantiers_upsert_v2");
+  assert.equal(up[1].p_rows[0].source_key, "sdes_sitadel_logements");
+  assert.equal(up[1].p_rows[0].nb_logements, 13);
+  assert.equal(appels.find(([n]) => n === "cheexpeer_chantiers_finish_v2")[1].p_source, "sdes_sitadel_logements");
 });

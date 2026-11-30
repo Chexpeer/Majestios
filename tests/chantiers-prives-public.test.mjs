@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { buildRequest, normalize, metaText } from "../chantiers-prives-public.mjs";
 
 test("requête publique : valeurs invalides ignorées, page bornée", () => {
-  assert.deepEqual(buildRequest({ departement: "86", destination: "3", page: 2 }), { p_department: "86", p_destination: 3, p_offset: 20 });
-  assert.deepEqual(buildRequest({ departement: "x;--", destination: "1", page: -4 }), { p_department: null, p_destination: null, p_offset: 0 });
+  assert.deepEqual(buildRequest({ departement: "86", destination: "3", page: 2 }), { p_department: "86", p_destination: 3, p_offset: 20, p_famille: null });
+  assert.deepEqual(buildRequest({ departement: "x;--", destination: "1", page: -4 }), { p_department: null, p_destination: null, p_offset: 0, p_famille: null });
   assert.equal(buildRequest({ page: 999 }).p_offset, 200);
 });
 test("normalisation : ni SIREN ni adresse précise", () => {

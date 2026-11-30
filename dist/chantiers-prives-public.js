@@ -18,7 +18,7 @@ if (root) {
     if (reset) { page = 0; list.replaceChildren(); }
     status.textContent = "Chargement…"; more.hidden = true;
     try {
-      const rows = normalize(await rpc("list_private_works", buildRequest({ departement: form.elements.departement.value, destination: form.elements.destination.value, page })));
+      const rows = normalize(await rpc("list_private_works", buildRequest({ departement: form.elements.departement.value, destination: form.elements.destination.value, page, famille: form.elements.famille.value })));
       for (const c of rows) {
         const card = el("article", "annonce-card");
         card.append(el("h3", "", c.nom), el("p", "", [c.type, c.nature, c.surface].filter(Boolean).join(" · ")), el("p", "small-note", [c.lieu, c.date ? `autorisé le ${c.date}` : null].filter(Boolean).join(" · ")));

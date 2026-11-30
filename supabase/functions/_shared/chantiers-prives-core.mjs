@@ -1,6 +1,13 @@
 // Copie locale des permis de construire (locaux non résidentiels) du SDES : fenêtre de 12 mois, par département, reprise possible.
+const DIDO = "https://data.statistiques.developpement-durable.gouv.fr/dido/api/v1/datafiles/";
 const SOURCE_KEY = "sdes_sitadel_locaux";
-const URL_LIGNES = "https://data.statistiques.developpement-durable.gouv.fr/dido/api/v1/datafiles/f8f0700f-806c-40a7-83b1-f21cf507e7c4/rows";
+const FAMILLES = {
+  locaux: { source_key: "sdes_sitadel_locaux", url: DIDO + "f8f0700f-806c-40a7-83b1-f21cf507e7c4/rows", seuil: ["SURF_LOC_CREEE", 100] },
+  logements: { source_key: "sdes_sitadel_logements", url: DIDO + "8b35affb-55fc-4c1f-915b-7750f974446a/rows", seuil: ["NB_LGT_TOT_CREES", 5] },
+};
+const CHAMPS_LOGEMENTS = ["NUM_DAU", "TYPE_DAU", "ETAT_DAU", "DATE_REELLE_AUTORISATION", "DATE_REELLE_DOC", "DATE_REELLE_DAACT", "DEP_CODE", "COMM",
+  "ADR_NUM_TER", "ADR_LIBVOIE_TER", "ADR_LIEUDIT_TER", "ADR_LOCALITE_TER", "ADR_CODPOST_TER", "DENOM_DEM", "SIREN_DEM", "SIRET_DEM", "APE_DEM", "CJ_DEM",
+  "NATURE_PROJET_DECLAREE", "DESTINATION_PRINCIPALE", "SUPERFICIE_TERRAIN", "NB_LGT_TOT_CREES", "NB_LGT_COL_CREES", "NB_LGT_IND_CREES", "SURF_HAB_CREEE"];
 const CHAMPS = ["NUM_DAU", "TYPE_DAU", "ETAT_DAU", "DATE_REELLE_AUTORISATION", "DATE_REELLE_DOC", "DATE_REELLE_DAACT", "DEP_CODE", "COMM",
   "ADR_NUM_TER", "ADR_LIBVOIE_TER", "ADR_LIEUDIT_TER", "ADR_LOCALITE_TER", "ADR_CODPOST_TER", "DENOM_DEM", "SIREN_DEM", "SIRET_DEM", "APE_DEM", "CJ_DEM",
   "NATURE_PROJET_DECLAREE", "DESTINATION_PRINCIPALE", "SURF_LOC_CREEE", "SURF_COM_CREEE", "SURF_PUB_CREEE", "SURF_HEB_CREEE", "SURF_BUR_CREEE",
@@ -19,7 +26,7 @@ const dateIso = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v ?? "")) ? String(v).s
 const nombre = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
 
 /** Une ligne du fichier -> un chantier. Rien n'est gardé sans numéro de permis, SIREN du demandeur valide et état « autorisé » ou « commencé ». */
-export function transformerPermis(l) {
+export function transformerPermis(l, famille = "locaux") {
   const num = txt(l?.NUM_DAU, 40);
   const siren = String(l?.SIREN_DEM ?? "").replace(/\s/g, "");
   const etat = Number(l?.ETAT_DAU);
@@ -27,20 +34,26 @@ export function transformerPermis(l) {
   const surfaces = {};
   for (const [k, nom] of Object.entries(SURFACES)) { const n = nombre(l?.[`SURF_${k}_CREEE`]); if (n && n > 0) surfaces[nom] = n; }
   const adresse = [txt(l?.ADR_NUM_TER, 10) && l.ADR_NUM_TER !== "0" ? txt(l.ADR_NUM_TER, 10) : null, txt(l?.ADR_LIBVOIE_TER, 120), txt(l?.ADR_LIEUDIT_TER, 80)].filter(Boolean).join(" ") || null;
+  const logements = famille === "logements";
+  const nbLgt = logements ? nombre(l?.NB_LGT_TOT_CREES) : null;
+  if (logements && !(nbLgt >= 5)) return null;
   return {
+    source_key: FAMILLES[famille].source_key,
+    nb_logements: nbLgt, nb_logements_collectifs: logements ? nombre(l?.NB_LGT_COL_CREES) : null, nb_logements_individuels: logements ? nombre(l?.NB_LGT_IND_CREES) : null,
+    surface_habitable_m2: logements ? nombre(l?.SURF_HAB_CREEE) : null,
     num_dau: num, type_dau: txt(l?.TYPE_DAU, 5), etat_dau: etat,
     date_autorisation: dateIso(l?.DATE_REELLE_AUTORISATION), date_ouverture: dateIso(l?.DATE_REELLE_DOC), date_achevement: dateIso(l?.DATE_REELLE_DAACT),
     departement: txt(l?.DEP_CODE, 3), commune_insee: txt(l?.COMM, 5), localite: txt(l?.ADR_LOCALITE_TER, 80), code_postal: txt(l?.ADR_CODPOST_TER, 10), adresse,
     demandeur_nom: txt(l?.DENOM_DEM, 160), demandeur_siren: siren, demandeur_siret: /^\d{14}$/.test(String(l?.SIRET_DEM ?? "")) ? String(l.SIRET_DEM) : null,
     demandeur_ape: txt(l?.APE_DEM, 8), demandeur_forme_juridique: nombre(l?.CJ_DEM),
     nature_projet: nombre(l?.NATURE_PROJET_DECLAREE), destination_principale: nombre(l?.DESTINATION_PRINCIPALE),
-    surface_locaux_creee_m2: nombre(l?.SURF_LOC_CREEE), surfaces_creees: surfaces, superficie_terrain_m2: nombre(l?.SUPERFICIE_TERRAIN),
+    surface_locaux_creee_m2: logements ? null : nombre(l?.SURF_LOC_CREEE), surfaces_creees: surfaces, superficie_terrain_m2: nombre(l?.SUPERFICIE_TERRAIN),
   };
 }
 
-async function sourceId(admin) {
-  const { data, error } = await admin.from("official_data_sources").select("id").eq("source_key", SOURCE_KEY).maybeSingle();
-  if (error || !data?.id) throw Object.assign(new Error("Source sdes_sitadel_locaux absente."), { code: "SOURCE_MISSING" });
+async function sourceId(admin, key) {
+  const { data, error } = await admin.from("official_data_sources").select("id").eq("source_key", key).maybeSingle();
+  if (error || !data?.id) throw Object.assign(new Error("Source " + key + " absente."), { code: "SOURCE_MISSING" });
   return data.id;
 }
 
@@ -51,9 +64,11 @@ export function dateDebutFenetre(maintenant, mois = 12) {
 }
 
 /** Avance la synchronisation pendant `budgetMs`, puis rend la main (à rappeler tant que `termine` est faux). */
-export async function synchroniserChantiers(admin, { fetchImpl = fetch, budgetMs = 90000, mois = 12, recommencer = false, planifie = false, joursMin = 25, now = () => Date.now() } = {}) {
+export async function synchroniserChantiers(admin, { fetchImpl = fetch, budgetMs = 90000, mois = 12, recommencer = false, planifie = false, famille = "locaux", joursMin = 25, now = () => Date.now() } = {}) {
   const debut = now();
-  const source_id = await sourceId(admin);
+  const cfg = FAMILLES[famille];
+  if (!cfg) throw new Error("famille_inconnue");
+  const source_id = await sourceId(admin, cfg.source_key);
   let run = null;
   if (planifie) {
     const { data: enCours } = await admin.from("official_source_sync_runs").select("id").eq("source_id", source_id).eq("run_status", "running").limit(1).maybeSingle();
@@ -83,21 +98,21 @@ export async function synchroniserChantiers(admin, { fetchImpl = fetch, budgetMs
   let termine = false;
   while (now() - debut < budgetMs) {
     if (dep >= DEPARTEMENTS.length) { termine = true; break; }
-    const u = new URL(URL_LIGNES);
+    const u = new URL(cfg.url);
     u.searchParams.set("pageSize", "100");
     u.searchParams.set("page", String(page));
-    u.searchParams.set("columns", CHAMPS.join(","));
+    u.searchParams.set("columns", (famille === "logements" ? CHAMPS_LOGEMENTS : CHAMPS).join(","));
     u.searchParams.set("DEP_CODE", "eq:" + DEPARTEMENTS[dep]);
     u.searchParams.set("DATE_REELLE_AUTORISATION", "gte:" + depuis);
     u.searchParams.set("ETAT_DAU", "in:2,5");
-    u.searchParams.set("SURF_LOC_CREEE", "gte:" + SURFACE_MIN_M2);
+    u.searchParams.set(cfg.seuil[0], "gte:" + cfg.seuil[1]);
     const rep = await fetchImpl(u, { signal: AbortSignal.timeout(30000), headers: { Accept: "application/json" } });
     if (!rep.ok) throw new Error("sdes_" + rep.status);
     const corps = await rep.json();
     const lignes = Array.isArray(corps?.data) ? corps.data : [];
-    const lot = [...new Map(lignes.map(transformerPermis).filter(Boolean).map((p) => [p.num_dau, p])).values()];
+    const lot = [...new Map(lignes.map((l) => transformerPermis(l, famille)).filter(Boolean).map((p) => [p.num_dau, p])).values()];
     if (lot.length) {
-      const { error } = await admin.rpc("cheexpeer_chantiers_upsert", { p_run: run.id, p_rows: lot });
+      const { error } = await admin.rpc("cheexpeer_chantiers_upsert_v2", { p_run: run.id, p_rows: lot });
       if (error) throw new Error("enregistrement_echec");
       gardees += lot.length;
     }
@@ -108,7 +123,7 @@ export async function synchroniserChantiers(admin, { fetchImpl = fetch, budgetMs
   }
   let retirees = 0;
   if (termine) {
-    const { data, error } = await admin.rpc("cheexpeer_chantiers_finish", { p_run: run.id });
+    const { data, error } = await admin.rpc("cheexpeer_chantiers_finish_v2", { p_run: run.id, p_source: cfg.source_key });
     if (error) throw new Error("fin_echec");
     retirees = Number(data ?? 0);
     const fin = new Date().toISOString();
