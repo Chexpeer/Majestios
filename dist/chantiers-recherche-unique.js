@@ -12,6 +12,7 @@ if (chantiers && annonces && mount) {
   const sync = () => {
     const o = origine.value;
     chantiers.hidden = o === "annonces"; annonces.hidden = o === "chantiers";
+    chantiers.style.display = chantiers.hidden ? "none" : ""; annonces.style.display = annonces.hidden ? "none" : "";
     marche.disabled = o === "";
     if (o === "chantiers" && marche.dataset.mode !== "chantiers") { fill(marche, CHANTIERS, "Tous les chantiers"); marche.dataset.mode = "chantiers"; }
     if (o === "annonces" && marche.dataset.mode !== "annonces") { fill(marche, kinds(), "Toutes les annonces"); marche.dataset.mode = "annonces"; }
