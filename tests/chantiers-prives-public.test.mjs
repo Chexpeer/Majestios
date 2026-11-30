@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ficheDetail, sirenLien, buildRequest, normalize, metaText, buildContactMessage } from "../chantiers-prives-public.mjs";
+import { ficheDetail, sirenLien, buildRequest, normalize, metaText } from "../chantiers-prives-public.mjs";
 
 test("requête publique : valeurs invalides ignorées, page bornée", () => {
   assert.deepEqual(buildRequest({ departement: "86", destination: "3", page: 2 }), { p_department: "86", p_destination: 3, p_offset: 20, p_famille: null });
