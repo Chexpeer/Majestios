@@ -503,7 +503,19 @@ priForm.addEventListener("submit", async (event) => {
       if (!body) { say(priStatus, "Chantier non utilisable.", true); return; }
       b.disabled = true; chainFichesNext = auto(); await launch(body, priStatus); chainFichesNext = false; b.disabled = false;
     });
-    li.append(b); priList.append(li);
+    const d = el("button", "cx-secondary", "Voir le dirigeant"); d.type = "button"; const fiche = el("div", "cx-meta"); fiche.hidden = true;
+    d.addEventListener("click", async () => {
+      d.disabled = true; fiche.hidden = false; fiche.textContent = "Lecture de l'annuaire officiel…";
+      try {
+        const r = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${p.demandeur_siren}&per_page=1`); const j = await r.json();
+        const e = (j.results || []).find((x) => String(x.siren) === String(p.demandeur_siren));
+        if (!e) { fiche.textContent = "Entreprise introuvable dans l'annuaire officiel."; d.disabled = false; return; }
+        fiche.replaceChildren(el("p", "", `${e.nom_complet || p.demandeur_nom}${e.date_creation ? ` · créée le ${e.date_creation}` : ""}${e.tranche_effectif_salarie ? ` · tranche d'effectif ${e.tranche_effectif_salarie}` : ""}`), el("p", "", `Siège : ${e.siege?.adresse || "non renseigné"}`), el("p", "", `Dirigeant(s) : ${(e.dirigeants || []).slice(0, 4).map((x) => x.denomination ? `${x.denomination} (${x.qualite || "société"})` : `${[x.prenoms, x.nom].filter(Boolean).join(" ")} (${x.qualite || "dirigeant"})`).join(" ; ") || "non renseigné"}`));
+        const lien = document.createElement("a"); lien.href = `https://annuaire-entreprises.data.gouv.fr/entreprise/${p.demandeur_siren}`; lien.target = "_blank"; lien.rel = "noopener"; lien.textContent = "Fiche complète (annuaire officiel) ↗"; fiche.append(lien);
+      } catch { fiche.textContent = "L'annuaire officiel ne répond pas. Réessayez."; }
+      d.disabled = false;
+    });
+    li.append(b, d, fiche); priList.append(li);
   }
 });
 const prospectsForm = $("#cx-prospects"), prospectsStatus = $("#cx-pro-status");
