@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRequest, normalize, metaText } from "../chantiers-prives-public.mjs";
+import { ficheDetail, sirenLien, buildRequest, normalize, metaText, buildContactMessage } from "../chantiers-prives-public.mjs";
 
 test("requête publique : valeurs invalides ignorées, page bornée", () => {
   assert.deepEqual(buildRequest({ departement: "86", destination: "3", page: 2 }), { p_department: "86", p_destination: 3, p_offset: 20, p_famille: null });
@@ -32,4 +32,22 @@ test("prise de contact : faits du permis + saisie, rien d'inventé", () => {
   const m = buildContactMessage({ chantier: { type: "Entrepôt", surface: "115 327 m²", lieu: "SAINT-SAULVE (59)", date: "04/11/2026" }, entreprise: "Elec Nord", metier: "électricité", references: "Entrepôt 40 000 m², Lille\n\nUsine, Douai", contact: "06 00 00 00 00" });
   assert.match(m, /Entrepôt, 115 327 m²/); assert.match(m, /SAINT-SAULVE \(59\)/); assert.match(m, /04\/11\/2026/);
   assert.match(m, /Elec Nord est spécialisée en électricité/); assert.match(m, /- Entrepôt 40 000 m², Lille\n- Usine, Douai/); assert.match(m, /06 00 00 00 00$/);
+});
+
+test("fiche détaillée : adresse, surfaces, dates, forme, APE, lien registre", () => {
+  const r = { adresse: "47 RUE DES FONTENELLES", code_postal: "79460", localite: "MAGNA", surfaces_creees: { industrie: 20979, bureaux: 0 }, superficie_terrain_m2: "4807", date_ouverture: "2026-09-30", date_achevement: null, demandeur_forme_juridique: "5710", demandeur_ape: "46.73A", demandeur_siren: "123456789" };
+  const d = Object.fromEntries(ficheDetail(r));
+  assert.equal(d["Adresse du chantier"], "47 RUE DES FONTENELLES, 79460 MAGNA");
+  assert.equal(d["Surfaces créées"].includes("Industrie"), true);
+  assert.equal(d["Surfaces créées"].includes("Bureaux"), false);
+  assert.equal(d["Début des travaux déclaré"], "30/09/2026");
+  assert.equal(d["Forme juridique"], "SAS");
+  assert.equal(d["Activité du demandeur (code APE)"], "46.73A");
+  assert.equal(sirenLien(r), "https://annuaire-entreprises.data.gouv.fr/entreprise/123456789");
+  assert.deepEqual(ficheDetail({}), []);
+  assert.equal(sirenLien({ demandeur_siren: "abc" }), null);
+});
+test("message de contact : l'adresse du chantier est citée quand elle est connue", () => {
+  const m = buildContactMessage({ chantier: { type: "Industrie", adresse: "1 RUE X, 79460 MAGNA", lieu: "MAGNA (79)" }, entreprise: "Elec", metier: "électricité" });
+  assert.match(m, /situé 1 RUE X, 79460 MAGNA/);
 });

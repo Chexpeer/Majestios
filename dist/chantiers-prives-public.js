@@ -49,6 +49,13 @@ if (root) {
         if (c.note !== null) { const n = el("p", "chantier-note", `Note ${c.note}/20`); if (c.noteDetail) n.title = c.noteDetail; card.append(n); }
         card.append(el("h3", "", c.nom), el("p", "", [c.type, c.nature, c.surface].filter(Boolean).join(" · ")), el("p", "small-note", [c.lieu, c.date ? `autorisé le ${c.date}` : null].filter(Boolean).join(" · ")));
         if (c.noteDetail) card.append(el("p", "small-note", "Note : " + c.noteDetail));
+        if (c.detail.length || c.siren) {
+          const dt = el("details", "chantier-detail"); dt.append(el("summary", "", "Voir le détail"));
+          const ul = el("dl", "chantier-detail-liste");
+          for (const [k, v] of c.detail) ul.append(el("dt", "", k), el("dd", "", v));
+          if (c.siren) { const dd = el("dd", ""), a = el("a", "", "Fiche officielle de l'entreprise"); a.href = c.siren; a.target = "_blank"; a.rel = "noopener noreferrer"; dd.append(a); ul.append(el("dt", "", "Registre"), dd); }
+          dt.append(ul); card.append(dt);
+        }
         card.append(contactBox(c));
         list.append(card);
       }

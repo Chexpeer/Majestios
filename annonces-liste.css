@@ -36,3 +36,13 @@ html body main #chantiers-liste article.annonce-card{display:block!important;bac
 #chantiers-liste .annonce-contact-form{display:grid;gap:10px;margin-top:6px}
 #chantiers-liste .annonce-contact-form .form-field{display:flex;flex-direction:column;gap:6px;color:inherit}
 #chantiers-liste .annonce-contact-form input,#chantiers-liste .annonce-contact-form textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.95);color:#10171d;font:inherit}
+#chantiers-liste .chantier-detail{margin:10px 0 6px}
+#chantiers-liste .chantier-detail summary{cursor:pointer;font-weight:700;font-size:14px;color:#d7b66e;list-style:none}
+#chantiers-liste .chantier-detail summary::-webkit-details-marker{display:none}
+#chantiers-liste .chantier-detail summary::before{content:"+ ";font-weight:800}
+#chantiers-liste .chantier-detail[open] summary::before{content:"− "}
+#chantiers-liste .chantier-detail-liste{margin:8px 0 0;display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:4px 14px;font-size:14px}
+#chantiers-liste .chantier-detail-liste dt{color:#b8c0c8}
+#chantiers-liste .chantier-detail-liste dd{margin:0;color:#fff;overflow-wrap:anywhere}
+#chantiers-liste .chantier-detail-liste a{color:#d7b66e}
+@media (max-width:560px){#chantiers-liste .chantier-detail-liste{grid-template-columns:1fr}}
