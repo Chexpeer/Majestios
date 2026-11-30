@@ -17,3 +17,11 @@ test("bandeau de transparence", () => {
   assert.match(metaText([{ total: 17252, derniere_synchro: "2026-11-30T00:00:00Z" }]), /17.252 chantiers privés/);
   assert.match(metaText([]), /12 derniers mois/);
 });
+
+import { noteDetailTexte } from "../chantiers-prives-public.mjs";
+test("note : détail lisible et borné, pas de détail inventé", () => {
+  assert.equal(noteDetailTexte(null), null);
+  assert.match(noteDetailTexte({ taille: 10, avancement: 3, fraicheur: 4, nature: 2, demandeur: 1 }), /^taille 10\/10 · avancement 3\/3 · fraîcheur 4\/4 · nature 2\/2 · demandeur identifié 1\/1$/);
+  assert.match(noteDetailTexte({ taille: 99, avancement: -3 }), /taille 10\/10 · avancement 0\/3/);
+  assert.equal(normalize([{ demandeur_nom: "X", note: 19, note_detail: { taille: 10 } }])[0].note, 19);
+});

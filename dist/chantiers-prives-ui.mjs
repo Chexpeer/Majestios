@@ -28,3 +28,11 @@ export function resumePermis(p) {
   const surf = p?.surface_locaux_creee_m2 == null ? null : `${Math.round(Number(p.surface_locaux_creee_m2)).toLocaleString("fr-FR")} m²`;
   return [destinationLibelle(p?.destination_principale), nature, surf].filter(Boolean).join(" · ");
 }
+
+export const NOTE_MAX = Object.freeze({ taille: 10, avancement: 3, fraicheur: 4, nature: 2, demandeur: 1 });
+const NOTE_NOMS = Object.freeze({ taille: "taille", avancement: "avancement", fraicheur: "fraîcheur", nature: "nature", demandeur: "demandeur identifié" });
+/** Détail lisible de la note /20 (calculée par la base à partir des données officielles du permis). */
+export function noteDetailTexte(d) {
+  if (!d || typeof d !== "object") return null;
+  return Object.keys(NOTE_MAX).map((k) => `${NOTE_NOMS[k]} ${Math.max(0, Math.min(NOTE_MAX[k], Number(d[k]) || 0))}/${NOTE_MAX[k]}`).join(" · ");
+}

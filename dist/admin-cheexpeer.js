@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { ANNONCES_SUPABASE } from "./annonces-config.mjs";
 import { MAX_ALERTES, buildAlertFromFilters, alertRequest, countNew } from "./alertes-marches.mjs";
-import { chantiersRequest, resumePermis, destinationLibelle } from "./chantiers-prives-ui.mjs";
+import { chantiersRequest, resumePermis, destinationLibelle, noteDetailTexte } from "./chantiers-prives-ui.mjs";
 import { METIERS_CHANTIER, departementsRegion, SIREN_RE, entrepriseDepuisAnnuaire, classerChantiers, buildSubmitPayload, buildDecisionPayload, buildProspectsPayload, buildAnalysePayload, buildProspectsFromAnalysis, buildOpportunitePayload, buildFichesPayload, buildMemoirePayload, MISSION_TYPE_MEMOIRE, fichesToCsv, MISSION_TYPE_FICHES, MISSION_TYPE_OPPORTUNITE, MISSION_TYPE_ANALYSE, callApi, statusLabel, APPROVAL_LABELS, MISSION_TYPE_PROSPECTS, prospectsToCsv, prospectsFilename } from "./cheexpeer-command.mjs";
 
 // Projet cible : MajestiOS-Test (les API Cheexpeer n'existent que là). Même configuration que la relecture des annonces.
@@ -496,7 +496,7 @@ priForm.addEventListener("submit", async (event) => {
   say(priStatus, data?.length ? `${data.length} chantier(s), les plus récents en premier. Cliquez sur « Trouver les entreprises » : Cheexpeer fait le reste.` : "Aucun chantier trouvé avec ces critères (la base se remplit progressivement).");
   for (const p of data || []) {
     const li = el("li");
-    li.append(el("p", "", `${p.demandeur_nom} · SIREN ${p.demandeur_siren}`), el("p", "cx-meta", `${resumePermis(p)} · ${[p.adresse, p.code_postal, p.localite].filter(Boolean).join(" ")} (${p.departement}) · autorisé le ${p.date_autorisation} · permis ${p.num_dau}`));
+    li.append(el("p", "", `${p.note != null ? "Note " + p.note + "/20 · " : ""}${p.demandeur_nom} · SIREN ${p.demandeur_siren}`), el("p", "cx-meta", `${resumePermis(p)} · ${[p.adresse, p.code_postal, p.localite].filter(Boolean).join(" ")} (${p.departement}) · autorisé le ${p.date_autorisation} · permis ${p.num_dau}${noteDetailTexte(p.note_detail) ? " · " + noteDetailTexte(p.note_detail) : ""}`));
     const b = el("button", "cx-primary", "Trouver les entreprises"); b.type = "button";
     b.addEventListener("click", async () => {
       const body = buildProspectsPayload({ organizationId, naf: f.naf.value, departement: p.departement, limite: "30", gagnantNom: p.demandeur_nom, gagnantSiren: p.demandeur_siren, marcheObjet: `Chantier privé ${resumePermis(p)} à ${p.localite || ""} (permis ${p.num_dau})`.slice(0, 200), idempotencyKey: crypto.randomUUID() });
