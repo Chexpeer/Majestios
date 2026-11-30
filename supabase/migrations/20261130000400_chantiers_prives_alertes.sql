@@ -15,10 +15,14 @@ create index if not exists private_works_alerts_user_idx on public.private_works
 alter table public.private_works_alerts enable row level security;
 revoke all on public.private_works_alerts from anon;
 grant select, insert, update, delete on public.private_works_alerts to authenticated;
+create or replace function public.cheexpeer_est_equipe()
+returns boolean language sql stable security definer set search_path = '' as $$ select private.caller_internal_rank() is not null $$;
+revoke all on function public.cheexpeer_est_equipe() from public, anon;
+grant execute on function public.cheexpeer_est_equipe() to authenticated;
 drop policy if exists private_works_alerts_own on public.private_works_alerts;
 create policy private_works_alerts_own on public.private_works_alerts for all to authenticated
-  using (user_id = (select auth.uid()) and private.caller_internal_rank() is not null)
-  with check (user_id = (select auth.uid()) and private.caller_internal_rank() is not null);
+  using (user_id = (select auth.uid()) and (select public.cheexpeer_est_equipe()))
+  with check (user_id = (select auth.uid()) and (select public.cheexpeer_est_equipe()));
 
 create or replace function public.cheexpeer_chantiers_nouveaux(p_departement text, p_destination smallint, p_surface_min numeric, p_depuis timestamptz)
 returns table (num_dau text, date_autorisation date, departement text, localite text, demandeur_nom text, demandeur_siren text, destination_principale smallint, surface_locaux_creee_m2 numeric)
