@@ -515,7 +515,13 @@ priForm.addEventListener("submit", async (event) => {
       } catch { fiche.textContent = "L'annuaire officiel ne répond pas. Réessayez."; }
       d.disabled = false;
     });
-    li.append(b, d, fiche); priList.append(li);
+    const c = el("button", "cx-secondary", "Téléphone et e-mail du maître d'ouvrage"); c.type = "button";
+    c.addEventListener("click", async () => {
+      const body = buildFichesPayload({ organizationId, entreprises: [{ siren: p.demandeur_siren, nom: p.demandeur_nom, commune: p.localite, code_postal: p.code_postal }], label: p.demandeur_nom, idempotencyKey: crypto.randomUUID() });
+      if (!body) { say(priStatus, "Entreprise non utilisable.", true); return; }
+      c.disabled = true; $("#cx-detail-title")?.scrollIntoView({ behavior: "smooth", block: "start" }); await launch(body, priStatus); c.disabled = false;
+    });
+    li.append(b, d, c, fiche); priList.append(li);
   }
 });
 const prospectsForm = $("#cx-prospects"), prospectsStatus = $("#cx-pro-status");
