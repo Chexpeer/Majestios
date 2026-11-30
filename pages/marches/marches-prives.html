@@ -15,6 +15,7 @@
   <script src="navigation-tiroirs.js" defer></script>
   <script type="module" src="annonces-liste.js"></script>
   <script type="module" src="chantiers-prives-public.js"></script>
+  <script type="module" src="chantiers-recherche-unique.js"></script>
   
 <script src="fond-aleatoire.js"></script></head>
 <body class="page-marches-prives">
@@ -30,6 +31,9 @@
   <p class="interior-lede">Les chantiers privés se repèrent à la source : les permis de construire autorisés, déposés par des entreprises, et les annonces publiées par des entreprises (sous-traitance, renfort, prestation). Chaque piste reste à vérifier.</p></div>
 
 
+
+<section class="floating-route-card" id="recherche-privee" aria-labelledby="recherche-privee-title"><h2 id="recherche-privee-title">Chercher une piste privée</h2>
+<form class="annonce-filtres"><label class="form-field" for="rp-origine">Type d’annonce<select id="rp-origine" name="origine"><option value="">Toutes les pistes</option><option value="chantiers">Chantiers autorisés (permis de construire)</option><option value="annonces">Annonces d’entreprises</option></select></label><label class="form-field" for="rp-marche">Type de marché<select id="rp-marche" name="marche" disabled><option value="">Choisir d’abord un type d’annonce</option></select></label><label class="form-field" for="rp-bat">Type de bâtiment<select id="rp-bat" name="batiment"><option value="">Tous les bâtiments</option></select></label><label class="form-field" for="rp-dep">Département<input id="rp-dep" name="departement" placeholder="86" maxlength="3" autocomplete="off"></label><button class="button-primary button-compact" type="submit">Chercher</button></form></section>
 
 <section class="floating-route-card" id="chantiers-prives" aria-labelledby="chantiers-prives-title"><span class="interactive-map-status">PERMIS DE CONSTRUIRE</span><h2 id="chantiers-prives-title">Chantiers privés autorisés</h2>
 <p>Les entreprises qui ont obtenu un permis de construire pour un bâtiment d’activité : bureaux, commerces, industrie, entrepôts, hôtels. Données officielles (SDES), mises à jour chaque mois.</p>
