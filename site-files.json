@@ -142,6 +142,7 @@
     "annuaire-batiment-public.mjs",
     "annuaire-batiment-public.js",
     "chiffres-couleur.mjs",
+    "texte-marche.mjs",
     "chiffres-couleur.js",
     "chantiers-recherche-unique.js",
     "bandeau-annonces.mjs",
