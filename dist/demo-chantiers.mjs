@@ -75,28 +75,32 @@ if (root) {
   };
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const saisie = form.elements.siren.value.trim(), siren = saisie.replace(/\s/g, ""), button = form.querySelector("button");
+    const saisie = form.elements.siren.value.trim(), siren = form.elements.numsiren.value.replace(/\s/g, ""), button = form.querySelector("button");
+    const dep = (form.elements.dep?.value || "").trim().toUpperCase().replace(/^0+(?=\d{2})/, "");
     out.replaceChildren();
-    if (!SIREN_RE.test(siren)) {
-      const dep = (form.elements.dep?.value || "").trim().toUpperCase().replace(/^0+(?=\d{2})/, "");
-      if (!/^(\d{2}|2[AB]|97\d)$/.test(dep)) { say("Indiquez aussi votre département (ex. : 69).", true); return; }
+    if (dep && !/^(\d{2}|2[AB]|97\d)$/.test(dep)) { say("Département : deux chiffres, par exemple 69.", true); return; }
+    if (!siren) {
+      if (!saisie) { say("Écrivez votre métier ou votre code NAF/APE.", true); return; }
+      if (!dep) { say("Indiquez aussi votre département (ex. : 69).", true); return; }
       const m = resoudreMetier(saisie); if (m.erreur) { say(m.erreur, true); return; }
       button.disabled = true;
       try { await lancer({ siren: "", nom: "Votre recherche", departement: dep, effectif: null, tranche: "", ...m }); } finally { button.disabled = false; }
       return;
     }
+    if (!SIREN_RE.test(siren)) { say("Le SIREN comporte 9 chiffres (ou laissez ce champ vide).", true); return; }
     button.disabled = true; say("Lecture de votre entreprise…");
     try {
       let ent = null;
       try { const r = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${siren}&per_page=1`); ent = entrepriseDepuisAnnuaire(((await r.json()).results || []).find((x) => String(x.siren) === siren)); } catch { ent = null; }
       if (!ent) { say("Entreprise introuvable : vérifiez le numéro SIREN.", true); return; }
-      if (!ent.departement) { say(`${ent.nom} : département introuvable dans l'annuaire.`, true); return; }
-      if (!METIERS_CHANTIER[ent.naf]) { choisirMetier(ent); return; }
+      if (dep) ent = { ...ent, departement: dep };
+      if (!ent.departement) { say(`${ent.nom} : indiquez votre département.`, true); return; }
+      if (saisie) { const m = resoudreMetier(saisie); if (m.erreur) { say(m.erreur, true); return; } ent = { ...ent, ...m }; }
+      else if (!METIERS_CHANTIER[ent.naf]) { choisirMetier(ent); return; }
       await lancer(ent);
     } finally { button.disabled = false; }
   });
 }
-
 
 // Chiffres de preuve : lus en direct dans la base (fonction publique awarded_contracts_meta). Aucun chiffre écrit en dur ;
 // en cas d'échec, la ligne reste masquée.
