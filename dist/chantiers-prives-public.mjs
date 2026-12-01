@@ -40,10 +40,14 @@ export function ficheDetail(r) {
   return l;
 }
 export const sirenLien = (r) => (/^[0-9]{9}$/.test(String(r?.demandeur_siren ?? "")) ? `https://annuaire-entreprises.data.gouv.fr/entreprise/${r.demandeur_siren}` : null);
-const METIERS = Object.freeze({ "41.20": "construction de bâtiments", "43.99": "maçonnerie et autres travaux spécialisés", "43.22": "plomberie, chauffage, climatisation", "43.21": "électricité", "43.32": "menuiserie", "43.34": "peinture et vitrerie", "43.91": "charpente et couverture", "43.12": "terrassement", "43.31": "plâtrerie", "43.33": "revêtement des sols et murs", "43.29": "isolation et autres installations", "43.39": "autres finitions", "43.11": "démolition", "43.13": "forages et sondages" });
+export const METIERS = Object.freeze({ "41.20": "construction de bâtiments", "43.99": "maçonnerie et autres travaux spécialisés", "43.22": "plomberie, chauffage, climatisation", "43.21": "électricité", "43.32": "menuiserie", "43.34": "peinture et vitrerie", "43.91": "charpente et couverture", "43.12": "terrassement", "43.31": "plâtrerie", "43.33": "revêtement des sols et murs", "43.29": "isolation et autres installations", "43.39": "autres finitions", "43.11": "démolition", "43.13": "forages et sondages" });
 /** Phrase chiffrée (source Sirene) : entreprises du bâtiment du département, ou null si rien de fiable. */
-export function entreprisesLocales(rows, departement) {
+export function entreprisesLocales(rows, departement, metier) {
   const l = (Array.isArray(rows) ? rows : []).filter((r) => r && Number.isFinite(Number(r.nombre)) && Number(r.nombre) > 0);
+  if (metier && METIERS[metier]) {
+    const n = Number(l.find((r) => r.groupe === metier)?.nombre ?? 0);
+    return n && departement ? `${fr(n)} entreprises en ${METIERS[metier]} déclarant au moins un salarié (département ${departement}). Source : Sirene.` : null;
+  }
   const total = l.reduce((t, r) => t + Number(r.nombre), 0);
   if (!total || !departement) return null;
   const top = l.filter((r) => METIERS[r.groupe]).slice(0, 4).map((r) => `${fr(Number(r.nombre))} en ${METIERS[r.groupe]}`);

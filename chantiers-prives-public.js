@@ -1,11 +1,14 @@
 import { ANNONCES_SUPABASE } from "./annonces-config.mjs";
 import { sessionToken, rpcHeaders } from "./visiteur-limite.mjs";
-import { buildRequest, normalize, entreprisesLocales, metaText, buildContactMessage, DESTINATIONS } from "./chantiers-prives-public.mjs";
+import { buildRequest, normalize, entreprisesLocales, METIERS, metaText, buildContactMessage, DESTINATIONS } from "./chantiers-prives-public.mjs";
 
 const root = document.querySelector("#chantiers-prives");
 if (root) {
   const form = root.querySelector("form"), list = root.querySelector("#chantiers-liste"), status = root.querySelector("#chantiers-statut"), more = root.querySelector("#chantiers-plus"), meta = root.querySelector("#chantiers-meta");
   for (const [code, label] of Object.entries(DESTINATIONS)) form.elements.destination.append(new Option(label, code));
+  const lm = el("label", "form-field", "Votre métier"); const sm = el("select", ""); sm.name = "metier"; sm.append(new Option("Tous les métiers", ""));
+  for (const [code, label] of Object.entries(METIERS)) sm.append(new Option(label, code));
+  lm.append(sm); form.querySelector("button[type=submit]").before(lm);
   let page = 0, loading = false, pending = false;
   const rpc = async (name, body) => {
     const r = await fetch(ANNONCES_SUPABASE.url + "/rest/v1/rpc/" + name, { method: "POST", headers: rpcHeaders(await sessionToken()), body: JSON.stringify(body) });
@@ -20,7 +23,7 @@ if (root) {
     const d = el("details", "annonce-contact"); d.append(el("summary", "", "Préparer ma prise de contact"));
     const f = el("form", "annonce-contact-form"); f.noValidate = true;
     f.innerHTML = '<label class="form-field">Votre entreprise<input name="entreprise" maxlength="120" required></label><label class="form-field">Votre métier<input name="metier" maxlength="80" placeholder="Ex. : électricité, plomberie, gros œuvre" required></label><label class="form-field">Vos références (une par ligne, facultatif)<textarea name="references" rows="3" maxlength="800"></textarea></label><label class="form-field">Vos coordonnées (facultatif)<input name="contact" maxlength="160" placeholder="Téléphone, e-mail"></label>';
-    const memo = lireMemo(); for (const k of ["entreprise", "metier", "references", "contact"]) if (memo[k]) f.elements[k].value = memo[k];
+    const memo = lireMemo(); const choisi = METIERS[form.elements.metier.value]; if (choisi) memo.metier = choisi; for (const k of ["entreprise", "metier", "references", "contact"]) if (memo[k]) f.elements[k].value = memo[k];
     const go = el("button", "button-primary button-compact", "Préparer le message"); go.type = "submit";
     const sortie = el("textarea", ""); sortie.rows = 9; sortie.readOnly = true; sortie.hidden = true; sortie.setAttribute("aria-label", "Message à copier");
     const copier = el("button", "button-primary button-compact", "Copier le message"); copier.type = "button"; copier.hidden = true;
@@ -39,7 +42,7 @@ if (root) {
     d.append(f); return d;
   };
   const locales = new Map();
-  const localesDe = (dep) => { if (!dep) return Promise.resolve(null); if (!locales.has(dep)) locales.set(dep, rpc("building_companies_by_trade", { p_department: dep }).then((r) => entreprisesLocales(r, dep)).catch(() => null)); return locales.get(dep); };
+  const localesDe = (dep) => { if (!dep) return Promise.resolve(null); if (!locales.has(dep)) locales.set(dep, rpc("building_companies_by_trade", { p_department: dep }).catch(() => null)); return locales.get(dep).then((r) => (r ? entreprisesLocales(r, dep, form.elements.metier.value) : null)); };
   const load = async (reset) => {
     if (loading) { if (reset) pending = true; return; } loading = true;
     if (reset) { page = 0; list.replaceChildren(); }
@@ -70,6 +73,7 @@ if (root) {
   };
   form.addEventListener("submit", (e) => { e.preventDefault(); load(true); });
   more.addEventListener("click", () => load(false));
+  sm.addEventListener("change", () => load(true));
   rpc("private_works_meta", {}).then((rows) => { meta.textContent = metaText(rows); }).catch(() => { meta.textContent = metaText(null); });
   load(true);
 }

@@ -58,3 +58,8 @@ test("entreprises du département : chiffres agrégés, rien d'inventé", () => 
   assert.match(t, /en maçonnerie et autres travaux spécialisés/); assert.match(t, /en électricité/); assert.match(t, /Source : Sirene/);
   assert.equal(entreprisesLocales([], "86"), null); assert.equal(entreprisesLocales([{ groupe: "43.99", nombre: 0 }], "86"), null); assert.equal(entreprisesLocales(null, "86"), null);
 });
+test("entreprises du département pour un métier choisi", () => {
+  const rows = [{ groupe: "43.99", nombre: 1200 }, { groupe: "43.21", nombre: 800 }];
+  assert.match(entreprisesLocales(rows, "86", "43.21"), /^800 entreprises en électricité déclarant au moins un salarié \(département 86\)\. Source : Sirene\.$/);
+  assert.equal(entreprisesLocales(rows, "86", "43.22"), null);
+});
