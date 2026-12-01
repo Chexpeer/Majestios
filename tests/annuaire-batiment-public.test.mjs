@@ -39,3 +39,13 @@ test("messages d'erreur lisibles", () => {
   assert.match(revendicationMessage(new Error("boom")), /réessayez plus tard/);
   assert.equal(normalize([{ siren: "123456789", nom: "A", verifiee: true }])[0].verifiee, true);
 });
+import { buildProfile } from "../annuaire-batiment-public.mjs";
+test("présentation : bornes et liste de références", () => {
+  assert.equal(buildProfile({ siren: "123456789", presentation: "court" }).ok, false);
+  assert.equal(buildProfile({ siren: "123456789", presentation: "x".repeat(601) }).ok, false);
+  const ok = buildProfile({ siren: "123456789", presentation: "Plomberie et chauffage depuis 2005.", references: "Rénovation de 40 logements\n\n  Hôtel à Niort  " });
+  assert.deepEqual(ok.params, { p_siren: "123456789", p_presentation: "Plomberie et chauffage depuis 2005.", p_references: "Rénovation de 40 logements\nHôtel à Niort" });
+  const [c] = normalize([{ siren: "123456789", nom: "A", presentation: " Texte ", company_references: "a\n\nb" }]);
+  assert.equal(c.presentation, "Texte"); assert.deepEqual(c.references, ["a", "b"]);
+  assert.match(revendicationMessage(new Error("contact_in_text")), /coordonnées/);
+});
