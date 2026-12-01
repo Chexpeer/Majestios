@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ficheDetail, sirenLien, buildRequest, normalize, metaText } from "../chantiers-prives-public.mjs";
+import { ficheDetail, sirenLien, buildRequest, normalize, metaText, entreprisesLocales } from "../chantiers-prives-public.mjs";
 
 test("requête publique : valeurs invalides ignorées, page bornée", () => {
   assert.deepEqual(buildRequest({ departement: "86", destination: "3", page: 2 }), { p_department: "86", p_destination: 3, p_offset: 20, p_famille: null });
@@ -51,4 +51,10 @@ test("fiche détaillée : adresse, surfaces, dates, forme, APE, lien registre", 
 test("message de contact : l'adresse du chantier est citée quand elle est connue", () => {
   const m = buildContactMessage({ chantier: { type: "Industrie", adresse: "1 RUE X, 79460 MAGNA", lieu: "MAGNA (79)" }, entreprise: "Elec", metier: "électricité" });
   assert.match(m, /situé 1 RUE X, 79460 MAGNA/);
+});
+test("entreprises du département : chiffres agrégés, rien d'inventé", () => {
+  const t = entreprisesLocales([{ groupe: "43.99", nombre: 1200 }, { groupe: "43.21", nombre: 800 }, { groupe: "99.99", nombre: 5 }], "86");
+  assert.match(t, /entreprises du bâtiment déclarant au moins un salarié \(département 86\)/);
+  assert.match(t, /en maçonnerie et autres travaux spécialisés/); assert.match(t, /en électricité/); assert.match(t, /Source : Sirene/);
+  assert.equal(entreprisesLocales([], "86"), null); assert.equal(entreprisesLocales([{ groupe: "43.99", nombre: 0 }], "86"), null); assert.equal(entreprisesLocales(null, "86"), null);
 });
