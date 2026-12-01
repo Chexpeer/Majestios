@@ -1,6 +1,6 @@
 import { ANNONCES_SUPABASE } from "./annonces-config.mjs";
 import { sessionToken, rpcHeaders } from "./visiteur-limite.mjs";
-import { buildRequest, normalize, totalTexte, METIERS, buildClaim, revendicationMessage } from "./annuaire-batiment-public.mjs";
+import { buildRequest, normalize, totalTexte, METIERS, buildClaim, buildProfile, revendicationMessage } from "./annuaire-batiment-public.mjs";
 
 const root = document.querySelector("#annuaire-batiment");
 if (root) {
@@ -30,8 +30,27 @@ if (root) {
     });
     d.append(f); return d;
   };
-  let connecte = false;
-  sessionToken().then((t) => { connecte = Boolean(t); });
+  const profileBox = (c, mine) => {
+    const d = el("details", "annonce-contact"); d.append(el("summary", "", "Rédiger ma présentation"));
+    const f = el("form", "annonce-contact-form"); f.noValidate = true;
+    f.innerHTML = '<label class="form-field">Présentation (600 caractères au maximum)<textarea name="presentation" rows="4" maxlength="600"></textarea></label><label class="form-field">Références (une par ligne, cinq au maximum)<textarea name="references" rows="4" maxlength="800"></textarea></label>';
+    f.elements.presentation.value = mine.presentation ?? ""; f.elements.references.value = mine.company_references ?? "";
+    const go = el("button", "button-primary button-compact", "Envoyer pour relecture"); go.type = "submit";
+    const info = el("p", "small-note", mine.status === "pending" ? "En cours de relecture par MajestiOS." : mine.status === "rejected" ? "Refusée" + (mine.decision_note ? " : " + mine.decision_note : "") + ". Vous pouvez corriger et renvoyer." : "Ni coordonnées ni liens dans le texte. MajestiOS relit avant publication ; le texte est présenté comme rédigé par l'entreprise.");
+    info.setAttribute("role", "status"); f.append(go, info);
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const built = buildProfile({ siren: c.siren, presentation: f.elements.presentation.value, references: f.elements.references.value });
+      if (!built.ok) { info.textContent = built.erreur; return; }
+      go.disabled = true; info.textContent = "Envoi…";
+      try { await rpc("save_company_profile", built.params); info.textContent = "Envoyé. MajestiOS relit votre texte avant de l'afficher."; }
+      catch (e) { info.textContent = revendicationMessage(e); }
+      go.disabled = false;
+    });
+    d.append(f); return d;
+  };
+  let connecte = false; const miennes = new Map();
+  sessionToken().then(async (t) => { connecte = Boolean(t); if (t) { try { for (const m of await rpc("my_verified_companies", {})) miennes.set(m.siren, m); } catch { /* sans importance */ } } });
   let page = 0, loading = false, pending = false;
   const load = async (reset) => {
     if (loading) { if (reset) pending = true; return; }
@@ -49,7 +68,14 @@ if (root) {
         const a = el("a", "", "Fiche officielle de l'entreprise"); a.href = c.lien; a.target = "_blank"; a.rel = "noopener noreferrer";
         const p = el("p", "small-note"); p.append(a); card.append(p);
         if (c.verifiee) card.append(el("p", "small-note", "✔ Fiche vérifiée par MajestiOS"));
-        else card.append(connecte ? claimBox(c) : el("p", "small-note", "Vous dirigez cette entreprise ? Connectez-vous à votre espace pour revendiquer la fiche."));
+        if (c.presentation || c.references.length) {
+          const bloc = el("div", "annuaire-texte"); bloc.append(el("p", "small-note", "Rédigé par l'entreprise :"));
+          if (c.presentation) bloc.append(el("p", "", c.presentation));
+          if (c.references.length) { const ul = el("ul", ""); for (const r of c.references) ul.append(el("li", "", r)); bloc.append(ul); }
+          card.append(bloc);
+        }
+        if (c.verifiee && miennes.has(c.siren)) card.append(profileBox(c, miennes.get(c.siren)));
+        if (!c.verifiee) card.append(connecte ? claimBox(c) : el("p", "small-note", "Vous dirigez cette entreprise ? Connectez-vous à votre espace pour revendiquer la fiche."));
         list.append(card);
       }
       status.textContent = rows.length || page ? "" : "Aucune entreprise trouvée : essayez un autre métier.";

@@ -9,6 +9,7 @@ export function buildRequest({ departement, metier, page = 0 } = {}) {
   return { p_department: dep, p_naf: METIERS[metier] ? metier : null, p_offset: Number.isInteger(p) && p > 0 ? Math.min(p, 20) * 20 : 0 };
 }
 const metierDe = (naf) => METIERS[String(naf ?? "").slice(0, 5)] ?? null;
+const nettoyer = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max) || null;
 export function normalize(rows) {
   return (Array.isArray(rows) ? rows : []).filter((r) => r && r.nom && /^[0-9]{9}$/.test(String(r.siren ?? ""))).map((r) => {
     const m = metierDe(r.naf), annee = /^\d{4}/.test(String(r.date_creation ?? "")) ? String(r.date_creation).slice(0, 4) : null;
@@ -20,6 +21,8 @@ export function normalize(rows) {
       creation: annee ? `créée en ${annee}` : null,
       siren: String(r.siren),
       verifiee: r.verifiee === true,
+      presentation: nettoyer(r.presentation, 600),
+      references: String(r.company_references ?? "").split(/\n+/).map((l) => nettoyer(l, 160)).filter(Boolean).slice(0, 5),
       lien: `https://annuaire-entreprises.data.gouv.fr/entreprise/${r.siren}`
     };
   });
@@ -39,12 +42,14 @@ const MESSAGES = Object.freeze({
   rate_limited: "Trop de demandes aujourd'hui : réessayez demain.",
   forbidden: "Accès refusé.",
   note_required: "Indiquez un motif pour refuser.",
-  not_pending: "Cette demande a déjà été traitée."
+  not_pending: "Cette demande a déjà été traitée.",
+  not_verified: "Votre fiche doit d'abord être vérifiée par MajestiOS.",
+  contact_in_text: "Retirez les numéros de téléphone, adresses e-mail et liens du texte : les coordonnées ne sont pas publiées."
 });
 export const revendicationMessage = (error) => {
   const t = String(error?.message ?? error ?? "");
   const code = Object.keys(MESSAGES).find((k) => t.includes(k));
-  return code ? MESSAGES[code] : "La demande n'a pas pu être envoyée : réessayez plus tard.";
+  return code ? MESSAGES[code] : "L'envoi n'a pas pu aboutir : réessayez plus tard.";
 };
 export function buildClaim({ siren, nom, fonction, telephone, confirme } = {}) {
   const n = String(nom ?? "").replace(/\s+/g, " ").trim(), f = String(fonction ?? "").replace(/\s+/g, " ").trim(), t = String(telephone ?? "").trim();
@@ -53,4 +58,13 @@ export function buildClaim({ siren, nom, fonction, telephone, confirme } = {}) {
   if (t.length > 30) return { ok: false, erreur: "Numéro de téléphone trop long." };
   if (confirme !== true) return { ok: false, erreur: "Cochez la case pour confirmer que vous représentez cette entreprise." };
   return { ok: true, params: { p_siren: String(siren), p_name: n, p_role: f, p_phone: t || null, p_consent: true } };
+}
+
+export function buildProfile({ siren, presentation, references } = {}) {
+  const p = String(presentation ?? "").trim(), r = String(references ?? "").split(/\n+/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 5).join("\n");
+  if (!/^[0-9]{9}$/.test(String(siren ?? ""))) return { ok: false, erreur: "Entreprise inconnue." };
+  if (p.length > 600) return { ok: false, erreur: "La présentation dépasse 600 caractères." };
+  if (r.length > 800) return { ok: false, erreur: "Les références dépassent 800 caractères." };
+  if (p.length + r.length < 20) return { ok: false, erreur: "Rédigez au moins une phrase de présentation ou une référence." };
+  return { ok: true, params: { p_siren: String(siren), p_presentation: p || null, p_references: r || null } };
 }
