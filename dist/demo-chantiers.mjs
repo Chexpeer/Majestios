@@ -58,7 +58,7 @@ if (root) {
         const li = el("li", "demo-chantier"), tete = el("div", "demo-tete");
         tete.append(el("strong", "demo-note", `${String(score.note).replace(".", ",")}/20`), el("span", "demo-objet", reparerTitre(m.object) || "—"));
         const meta = el("p", "demo-meta", `${eur(m.amount)} · ${m.awarded_on || "—"} · acheteur : ${m.buyer_name || "—"} (${m.buyer_dept || "?"})`);
-        const attr = el("p", "demo-attribue"); attr.append(el("strong", "", "Attribué à : "), document.createTextNode(attributaires(m.winners));
+        const attr = el("p", "demo-attribue"); attr.append(el("strong", "", "Attribué à : "), document.createTextNode(attributaires(m.winners)));
         const det = el("details", "demo-detail"); det.append(el("summary", "", "Pourquoi cette note ?"));
         const crit = el("ul"); for (const c of score.criteres) crit.append(el("li", "", `${c.libelle} : ${String(c.points).replace(".", ",")}/${c.max} — ${c.detail}`));
         det.append(crit);
