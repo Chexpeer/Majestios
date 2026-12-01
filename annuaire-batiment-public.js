@@ -22,7 +22,7 @@ if (root) {
     status.textContent = "Chargement…"; more.hidden = true;
     try {
       const raw = await rpc("search_building_companies", req), rows = normalize(raw);
-      if (reset) meta.textContent = totalTexte(raw, req.p_department) ?? "";
+      if (reset) meta.textContent = totalTexte(raw, req.p_department, req.p_naf) ?? "";
       for (const c of rows) {
         const card = el("article", "annonce-card");
         card.append(el("h3", "", c.nom), el("p", "", [c.metier, c.lieu].filter(Boolean).join(" · ")), el("p", "small-note", [c.effectif, c.creation].filter(Boolean).join(" · ")));

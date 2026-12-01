@@ -22,7 +22,7 @@ export function normalize(rows) {
     };
   });
 }
-export const totalTexte = (rows, departement) => {
+export const totalTexte = (rows, departement, metier) => {
   const t = Number(rows?.[0]?.total);
-  return Number.isFinite(t) && t > 0 ? `${t.toLocaleString("fr-FR")} entreprises du bâtiment (société, au moins un salarié) dans le département ${departement}, les plus grandes en premier. Source : Sirene.` : null;
+  return Number.isFinite(t) && t > 0 ? `${t.toLocaleString("fr-FR")} entreprises ${METIERS[metier] ? `en ${METIERS[metier]}` : "du bâtiment"} (société, au moins un salarié) dans le département ${departement}, les plus grandes en premier. Source : Sirene.` : null;
 };
