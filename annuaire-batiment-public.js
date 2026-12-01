@@ -1,6 +1,6 @@
 import { ANNONCES_SUPABASE } from "./annonces-config.mjs";
 import { sessionToken, rpcHeaders } from "./visiteur-limite.mjs";
-import { buildRequest, normalize, totalTexte, METIERS } from "./annuaire-batiment-public.mjs";
+import { buildRequest, normalize, totalTexte, METIERS, buildClaim, revendicationMessage } from "./annuaire-batiment-public.mjs";
 
 const root = document.querySelector("#annuaire-batiment");
 if (root) {
@@ -12,6 +12,26 @@ if (root) {
     if (!r.ok) throw new Error(await r.text());
     return r.json();
   };
+  const claimBox = (c) => {
+    const d = el("details", "annonce-contact"); d.append(el("summary", "", "C'est mon entreprise"));
+    const f = el("form", "annonce-contact-form"); f.noValidate = true;
+    f.innerHTML = '<label class="form-field">Votre nom<input name="nom" maxlength="120" required></label><label class="form-field">Votre fonction dans l\'entreprise<input name="fonction" maxlength="80" placeholder="Ex. : gérant" required></label><label class="form-field">Téléphone (facultatif)<input name="telephone" maxlength="30"></label><label class="form-field"><span><input type="checkbox" name="confirme"> Je confirme représenter cette entreprise.</span></label>';
+    const go = el("button", "button-primary button-compact", "Envoyer ma demande"); go.type = "submit";
+    const info = el("p", "small-note", ""); info.setAttribute("role", "status");
+    f.append(go, info);
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const v = Object.fromEntries(new FormData(f).entries());
+      const built = buildClaim({ siren: c.siren, nom: v.nom, fonction: v.fonction, telephone: v.telephone, confirme: f.elements.confirme.checked });
+      if (!built.ok) { info.textContent = built.erreur; return; }
+      go.disabled = true; info.textContent = "Envoi…";
+      try { await rpc("claim_company", built.params); info.textContent = "Demande envoyée. MajestiOS la vérifie avant de rattacher la fiche à votre compte."; f.querySelectorAll("input").forEach((i) => { i.disabled = true; }); }
+      catch (e) { info.textContent = revendicationMessage(e); go.disabled = false; }
+    });
+    d.append(f); return d;
+  };
+  let connecte = false;
+  sessionToken().then((t) => { connecte = Boolean(t); });
   let page = 0, loading = false, pending = false;
   const load = async (reset) => {
     if (loading) { if (reset) pending = true; return; }
@@ -28,6 +48,8 @@ if (root) {
         card.append(el("h3", "", c.nom), el("p", "", [c.metier, c.lieu].filter(Boolean).join(" · ")), el("p", "small-note", [c.effectif, c.creation].filter(Boolean).join(" · ")));
         const a = el("a", "", "Fiche officielle de l'entreprise"); a.href = c.lien; a.target = "_blank"; a.rel = "noopener noreferrer";
         const p = el("p", "small-note"); p.append(a); card.append(p);
+        if (c.verifiee) card.append(el("p", "small-note", "✔ Fiche vérifiée par MajestiOS"));
+        else card.append(connecte ? claimBox(c) : el("p", "small-note", "Vous dirigez cette entreprise ? Connectez-vous à votre espace pour revendiquer la fiche."));
         list.append(card);
       }
       status.textContent = rows.length || page ? "" : "Aucune entreprise trouvée : essayez un autre métier.";

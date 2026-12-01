@@ -103,6 +103,7 @@
     "admin-recherches.js",
     "pages/espaces/admin-annonces.html",
     "admin-annonces.js",
+    "admin-revendications.js",
     "admin-annonces.css",
     "annonces-moderation.mjs",
     "annonces-admin-publication.mjs",

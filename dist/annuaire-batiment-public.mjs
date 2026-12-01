@@ -18,6 +18,8 @@ export function normalize(rows) {
       lieu: [r.commune, r.code_postal ? `(${r.code_postal})` : null].filter(Boolean).join(" "),
       effectif: TRANCHES[String(r.tranche_effectif)] ?? null,
       creation: annee ? `créée en ${annee}` : null,
+      siren: String(r.siren),
+      verifiee: r.verifiee === true,
       lien: `https://annuaire-entreprises.data.gouv.fr/entreprise/${r.siren}`
     };
   });
@@ -26,3 +28,29 @@ export const totalTexte = (rows, departement, metier) => {
   const t = Number(rows?.[0]?.total);
   return Number.isFinite(t) && t > 0 ? `${t.toLocaleString("fr-FR")} entreprises ${METIERS[metier] ? `en ${METIERS[metier]}` : "du bâtiment"} (société, au moins un salarié) dans le département ${departement}, les plus grandes en premier. Source : Sirene.` : null;
 };
+
+const MESSAGES = Object.freeze({
+  account_required: "Connectez-vous à votre espace MajestiOS pour revendiquer une fiche.",
+  consent_required: "Cochez la case pour confirmer que vous représentez cette entreprise.",
+  unknown_company: "Cette entreprise n'est pas dans l'annuaire.",
+  invalid_text: "Vérifiez votre nom et votre fonction.",
+  already_claimed: "Cette fiche a déjà été rattachée à un compte.",
+  already_pending: "Votre demande pour cette fiche est déjà en cours d'examen.",
+  rate_limited: "Trop de demandes aujourd'hui : réessayez demain.",
+  forbidden: "Accès refusé.",
+  note_required: "Indiquez un motif pour refuser.",
+  not_pending: "Cette demande a déjà été traitée."
+});
+export const revendicationMessage = (error) => {
+  const t = String(error?.message ?? error ?? "");
+  const code = Object.keys(MESSAGES).find((k) => t.includes(k));
+  return code ? MESSAGES[code] : "La demande n'a pas pu être envoyée : réessayez plus tard.";
+};
+export function buildClaim({ siren, nom, fonction, telephone, confirme } = {}) {
+  const n = String(nom ?? "").replace(/\s+/g, " ").trim(), f = String(fonction ?? "").replace(/\s+/g, " ").trim(), t = String(telephone ?? "").trim();
+  if (!/^[0-9]{9}$/.test(String(siren ?? ""))) return { ok: false, erreur: "Entreprise inconnue." };
+  if (n.length < 2 || n.length > 120 || f.length < 2 || f.length > 80) return { ok: false, erreur: "Indiquez votre nom et votre fonction dans l'entreprise." };
+  if (t.length > 30) return { ok: false, erreur: "Numéro de téléphone trop long." };
+  if (confirme !== true) return { ok: false, erreur: "Cochez la case pour confirmer que vous représentez cette entreprise." };
+  return { ok: true, params: { p_siren: String(siren), p_name: n, p_role: f, p_phone: t || null, p_consent: true } };
+}

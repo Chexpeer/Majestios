@@ -27,3 +27,15 @@ test("total et tranches", () => {
 test("total avec métier choisi", () => {
   assert.match(totalTexte([{ total: 92 }], "86", "43.21"), /^92 entreprises en électricité \(société, au moins un salarié\) dans le département 86/);
 });
+import { buildClaim, revendicationMessage } from "../annuaire-batiment-public.mjs";
+test("demande de rattachement : champs contrôlés, confirmation obligatoire", () => {
+  assert.equal(buildClaim({ siren: "12", nom: "Jean Dupont", fonction: "gérant", confirme: true }).ok, false);
+  assert.equal(buildClaim({ siren: "123456789", nom: "J", fonction: "gérant", confirme: true }).ok, false);
+  assert.equal(buildClaim({ siren: "123456789", nom: "Jean Dupont", fonction: "gérant", confirme: false }).ok, false);
+  assert.deepEqual(buildClaim({ siren: "123456789", nom: " Jean  Dupont ", fonction: "gérant", telephone: "", confirme: true }), { ok: true, params: { p_siren: "123456789", p_name: "Jean Dupont", p_role: "gérant", p_phone: null, p_consent: true } });
+});
+test("messages d'erreur lisibles", () => {
+  assert.match(revendicationMessage(new Error('{"message":"already_claimed"}')), /déjà été rattachée/);
+  assert.match(revendicationMessage(new Error("boom")), /réessayez plus tard/);
+  assert.equal(normalize([{ siren: "123456789", nom: "A", verifiee: true }])[0].verifiee, true);
+});
