@@ -141,6 +141,8 @@
     "chantiers-prives-public.js",
     "annuaire-batiment-public.mjs",
     "annuaire-batiment-public.js",
+    "chiffres-couleur.mjs",
+    "chiffres-couleur.js",
     "chantiers-recherche-unique.js",
     "bandeau-annonces.mjs",
     "bandeau-annonces.css",
