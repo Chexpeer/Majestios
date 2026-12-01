@@ -6,9 +6,6 @@ const root = document.querySelector("#chantiers-prives");
 if (root) {
   const form = root.querySelector("form"), list = root.querySelector("#chantiers-liste"), status = root.querySelector("#chantiers-statut"), more = root.querySelector("#chantiers-plus"), meta = root.querySelector("#chantiers-meta");
   for (const [code, label] of Object.entries(DESTINATIONS)) form.elements.destination.append(new Option(label, code));
-  const lm = el("label", "form-field", "Votre métier"); const sm = el("select", ""); sm.name = "metier"; sm.append(new Option("Tous les métiers", ""));
-  for (const [code, label] of Object.entries(METIERS)) sm.append(new Option(label, code));
-  lm.append(sm); form.querySelector("button[type=submit]").before(lm);
   let page = 0, loading = false, pending = false;
   const rpc = async (name, body) => {
     const r = await fetch(ANNONCES_SUPABASE.url + "/rest/v1/rpc/" + name, { method: "POST", headers: rpcHeaders(await sessionToken()), body: JSON.stringify(body) });
@@ -16,6 +13,9 @@ if (root) {
     return r.json();
   };
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const lm = el("label", "form-field", "Votre métier"); const sm = el("select", ""); sm.name = "metier"; sm.append(new Option("Tous les métiers", ""));
+  for (const [code, label] of Object.entries(METIERS)) sm.append(new Option(label, code));
+  lm.append(sm); form.querySelector("button[type=submit]").before(lm);
   const MEMO = "majestios.prise-de-contact";
   const lireMemo = () => { try { return JSON.parse(localStorage.getItem(MEMO) || "{}") || {}; } catch { return {}; } };
   const ecrireMemo = (v) => { try { localStorage.setItem(MEMO, JSON.stringify(v)); } catch { /* sans importance */ } };
