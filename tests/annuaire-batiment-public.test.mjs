@@ -24,3 +24,6 @@ test("total et tranches", () => {
   assert.equal(totalTexte([], "86"), null);
   assert.equal(TRANCHES["53"], "10 000 salariés et plus");
 });
+test("total avec métier choisi", () => {
+  assert.match(totalTexte([{ total: 92 }], "86", "43.21"), /^92 entreprises en électricité \(société, au moins un salarié\) dans le département 86/);
+});
