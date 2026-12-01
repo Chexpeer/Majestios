@@ -15,6 +15,7 @@
   <script src="navigation-tiroirs.js" defer></script>
   <script type="module" src="annonces-liste.js"></script>
   <script type="module" src="chantiers-prives-public.js"></script>
+  <script type="module" src="annuaire-batiment-public.js"></script>
   <script type="module" src="chantiers-recherche-unique.js"></script>
   
 <script src="fond-aleatoire.js"></script></head>
@@ -44,6 +45,15 @@
 <p><button id="chantiers-plus" class="button-primary button-compact" type="button" hidden>Voir plus de chantiers</button></p>
 <noscript><p class="small-note">La liste des chantiers nécessite JavaScript.</p></noscript>
 <p class="small-note">Chaque chantier reste à vérifier : un permis autorisé n’est pas une commande confirmée. Pour contacter le maître d’ouvrage et les entreprises voisines, utilisez Cheexpeer depuis votre espace.</p></section>
+
+<section class="floating-route-card" id="annuaire-batiment" aria-labelledby="annuaire-batiment-title"><span class="interactive-map-status">ANNUAIRE DU BÂTIMENT</span><h2 id="annuaire-batiment-title">Entreprises du bâtiment par département</h2>
+<p>Les sociétés du bâtiment (construction, travaux publics, second œuvre) qui déclarent au moins un salarié, classées des plus grandes aux plus petites. Données officielles de l’annuaire des entreprises (Sirene). Les entrepreneurs individuels n’apparaissent pas.</p>
+<form class="annonce-filtres"><label class="form-field" for="annuaire-dep">Département<input id="annuaire-dep" name="departement" placeholder="86" maxlength="3" autocomplete="off"></label><label class="form-field" for="annuaire-metier">Métier<select id="annuaire-metier" name="metier"><option value="">Tous les métiers</option></select></label><button class="button-primary button-compact" type="submit">Voir les entreprises</button></form>
+<p id="annuaire-meta" class="small-note" role="status"></p>
+<p id="annuaire-statut" role="status"></p>
+<div id="annuaire-liste" aria-live="polite"></div>
+<p><button id="annuaire-plus" class="button-primary button-compact" type="button" hidden>Voir plus d’entreprises</button></p>
+<noscript><p class="small-note">L’annuaire nécessite JavaScript.</p></noscript></section>
 
 <section class="floating-route-card" id="annonces-privees" aria-labelledby="annonces-privees-title"><span class="interactive-map-status">ANNONCES DES ENTREPRISES</span><h2 id="annonces-privees-title">Appels d’offres privés publiés sur MajestiOS</h2>
 <p>Besoins de sous-traitance et offres de services publiés gratuitement par des entreprises. Chaque annonce est relue avant publication ; les coordonnées des auteurs ne sont jamais affichées : la mise en relation passe par MajestiOS.</p>

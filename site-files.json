@@ -138,6 +138,8 @@
     "annonces-liste.mjs",
     "chantiers-prives-public.mjs",
     "chantiers-prives-public.js",
+    "annuaire-batiment-public.mjs",
+    "annuaire-batiment-public.js",
     "chantiers-recherche-unique.js",
     "bandeau-annonces.mjs",
     "bandeau-annonces.css",
