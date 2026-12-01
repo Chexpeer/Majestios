@@ -1,15 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { decouper } from "../chiffres-couleur.mjs";
-
-test("découpage : les nombres sont isolés, le reste du texte est conservé", () => {
-  const p = decouper("5 341 entreprises dans le département 33 · 15 118 m²");
-  assert.deepEqual(p.filter((x) => x.chiffre).map((x) => x.texte), ["5 341", "33", "15 118"]);
-  assert.equal(p.map((x) => x.texte).join(""), "5 341 entreprises dans le département 33 · 15 118 m²");
+const nb = (t) => decouper(t).filter((x) => x.chiffre).map((x) => x.texte);
+test("seuls les nombres d'entreprises sont mis en évidence", () => {
+  const t = "3 144 entreprises du bâtiment déclarant au moins un salarié (département 33) : 565 en construction de bâtiments, 502 en plomberie, 409 en peinture et vitrerie. Source : Sirene.";
+  assert.deepEqual(nb(t), ["3 144", "565", "502", "409"]);
+  assert.equal(decouper(t).map((x) => x.texte).join(""), t);
 });
-test("découpage : plages d'effectifs, dates et textes sans chiffre", () => {
-  assert.deepEqual(decouper("10 à 19 salariés").filter((x) => x.chiffre).map((x) => x.texte), ["10", "19"]);
-  assert.deepEqual(decouper("autorisé le 13/05/2026").filter((x) => x.chiffre).map((x) => x.texte), ["13", "05", "2026"]);
-  assert.deepEqual(decouper("Électricité"), [{ texte: "Électricité", chiffre: false }]);
-  assert.deepEqual(decouper(""), []);
+test("département, surfaces, dates et effectifs restent inchangés", () => {
+  assert.deepEqual(nb("département 33 · 15 118 m² · autorisé le 13/05/2026 · 10 à 19 salariés"), []);
+  assert.deepEqual(nb(""), []);
 });
