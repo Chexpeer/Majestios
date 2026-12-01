@@ -59,7 +59,10 @@ if (root) {
         const meta = el("p", "demo-meta", `${eur(m.amount)} · ${m.awarded_on || "—"} · acheteur : ${m.buyer_name || "—"} (${m.buyer_dept || "?"})`);
         const det = el("details", "demo-detail"); det.append(el("summary", "", "Pourquoi cette note ?"));
         const crit = el("ul"); for (const c of score.criteres) crit.append(el("li", "", `${c.libelle} : ${String(c.points).replace(".", ",")}/${c.max} — ${c.detail}`));
-        det.append(crit); li.append(tete, meta, det); ul.append(li);
+        det.append(crit);
+        const act = el("p", "demo-postuler"), lien = el("a", "button-primary button-compact", "Me proposer en sous-traitance →"); lien.href = "espace-membre.html?retour=annonces#creation";
+        act.append(lien, el("span", "demo-mention", " Gratuit : créez votre espace, publiez « Je propose mes services » ; MajestiOS assure la mise en relation."));
+        li.append(tete, meta, det, act); ul.append(li);
       }
       frag.append(ul);
       if (top.length) {
