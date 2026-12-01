@@ -774,3 +774,7 @@ html:root:root:root:root:root:root:root:root:root:root:root:root body.homepage m
 
 /* Logo MajestiOS (01/12/2026) : la gemme remplace le carré doré dans l'en-tête et le pied de page. */
 html:root:root:root:root:root:root:root:root:root:root:root:root body .brand .brand-mark{background:url("visuels/logo/marque-96.png") center/contain no-repeat!important;border:0!important;box-shadow:none!important;color:transparent!important;font-size:0!important;text-shadow:none!important;width:44px!important;height:44px!important;border-radius:0!important}
+
+/* Logo (01/12/2026) : plus d'ancienne couronne par-dessus la gemme ; la gemme est aussi sur la face du dessus du cube. */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root body .brand .brand-mark::before,html:root:root:root:root:root:root:root:root:root:root:root:root:root body .brand .brand-mark::after{content:none!important;display:none!important}
+html:root:root:root:root:root:root:root:root:root:root:root:root:root body .mj-brand.mj-top .mj-logo{font-size:0!important;color:transparent!important;text-shadow:none!important;width:calc(var(--s)*.5);height:calc(var(--s)*.5);background:url("visuels/logo/marque-256.png") center/contain no-repeat!important}
