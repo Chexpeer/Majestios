@@ -1,6 +1,6 @@
 import { ANNONCES_SUPABASE } from "./annonces-config.mjs";
 import { sessionToken, rpcHeaders } from "./visiteur-limite.mjs";
-import { buildRequest, normalize, metaText, buildContactMessage, DESTINATIONS } from "./chantiers-prives-public.mjs";
+import { buildRequest, normalize, entreprisesLocales, metaText, buildContactMessage, DESTINATIONS } from "./chantiers-prives-public.mjs";
 
 const root = document.querySelector("#chantiers-prives");
 if (root) {
@@ -38,6 +38,8 @@ if (root) {
     copier.addEventListener("click", async () => { try { await navigator.clipboard.writeText(sortie.value); info.textContent = "Message copié."; } catch { sortie.select(); info.textContent = "Sélectionnez le texte et copiez-le (Ctrl+C)."; } });
     d.append(f); return d;
   };
+  const locales = new Map();
+  const localesDe = (dep) => { if (!dep) return Promise.resolve(null); if (!locales.has(dep)) locales.set(dep, rpc("building_companies_by_trade", { p_department: dep }).then((r) => entreprisesLocales(r, dep)).catch(() => null)); return locales.get(dep); };
   const load = async (reset) => {
     if (loading) { if (reset) pending = true; return; } loading = true;
     if (reset) { page = 0; list.replaceChildren(); }
@@ -56,6 +58,7 @@ if (root) {
           if (c.siren) { const dd = el("dd", ""), a = el("a", "", "Fiche officielle de l'entreprise"); a.href = c.siren; a.target = "_blank"; a.rel = "noopener noreferrer"; dd.append(a); ul.append(el("dt", "", "Registre"), dd); }
           dt.append(ul); card.append(dt);
         }
+        if (c.dep) { const loc = el("p", "small-note", ""); loc.hidden = true; card.append(loc); localesDe(c.dep).then((t) => { if (t) { loc.textContent = t; loc.hidden = false; } }); }
         card.append(contactBox(c));
         list.append(card);
       }

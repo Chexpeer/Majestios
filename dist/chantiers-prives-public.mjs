@@ -40,6 +40,15 @@ export function ficheDetail(r) {
   return l;
 }
 export const sirenLien = (r) => (/^[0-9]{9}$/.test(String(r?.demandeur_siren ?? "")) ? `https://annuaire-entreprises.data.gouv.fr/entreprise/${r.demandeur_siren}` : null);
+const METIERS = Object.freeze({ "41.20": "construction de bâtiments", "43.99": "maçonnerie et autres travaux spécialisés", "43.22": "plomberie, chauffage, climatisation", "43.21": "électricité", "43.32": "menuiserie", "43.34": "peinture et vitrerie", "43.91": "charpente et couverture", "43.12": "terrassement", "43.31": "plâtrerie", "43.33": "revêtement des sols et murs", "43.29": "isolation et autres installations", "43.39": "autres finitions", "43.11": "démolition", "43.13": "forages et sondages" });
+/** Phrase chiffrée (source Sirene) : entreprises du bâtiment du département, ou null si rien de fiable. */
+export function entreprisesLocales(rows, departement) {
+  const l = (Array.isArray(rows) ? rows : []).filter((r) => r && Number.isFinite(Number(r.nombre)) && Number(r.nombre) > 0);
+  const total = l.reduce((t, r) => t + Number(r.nombre), 0);
+  if (!total || !departement) return null;
+  const top = l.filter((r) => METIERS[r.groupe]).slice(0, 4).map((r) => `${fr(Number(r.nombre))} en ${METIERS[r.groupe]}`);
+  return `${fr(total)} entreprises du bâtiment déclarant au moins un salarié (département ${departement})${top.length ? ` : ${top.join(", ")}` : ""}. Source : Sirene.`;
+}
 export function normalize(rows) {
   return (Array.isArray(rows) ? rows : []).filter((r) => r && r.demandeur_nom).map((r) => ({
     nom: String(r.demandeur_nom).slice(0, 160),
@@ -51,6 +60,7 @@ export function normalize(rows) {
     noteDetail: noteDetailTexte(r.note_detail),
     detail: ficheDetail(r),
     siren: sirenLien(r),
+    dep: r.departement ? String(r.departement) : null,
     adresse: r.adresse ? [r.adresse, [r.code_postal, r.localite].filter(Boolean).join(" ")].filter(Boolean).join(", ") : null,
     date: /^\d{4}-\d{2}-\d{2}$/.test(String(r.date_autorisation ?? "")) ? String(r.date_autorisation).split("-").reverse().join("/") : null
   }));
