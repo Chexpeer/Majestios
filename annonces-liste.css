@@ -17,8 +17,8 @@
 @media (max-width:640px){#chantiers-prives .annonce-filtres{grid-template-columns:1fr}}
 @media (max-width:640px){#annuaire-batiment .annonce-filtres{grid-template-columns:1fr}}
 /* Chantiers privés : cartes translucides lisibles sur la photo de fond */
-html body main #chantiers-prives{background:rgba(7,18,37,.55)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(213,181,108,.45)!important;border-radius:16px;padding:20px!important;color:#fff!important}
-html body main #annuaire-batiment{background:rgba(7,18,37,.55)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(213,181,108,.45)!important;border-radius:16px;padding:20px!important;color:#fff!important}
+html body main #chantiers-prives{background:rgba(7,18,37,.84)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(213,181,108,.45)!important;border-radius:16px;padding:20px!important;color:#fff!important}
+html body main #annuaire-batiment{background:rgba(7,18,37,.84)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(213,181,108,.45)!important;border-radius:16px;padding:20px!important;color:#fff!important}
 html body main #chantiers-prives :is(h2,h3,p,label,.small-note,.interactive-map-status){color:#fff!important;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 html body main #annuaire-batiment :is(h2,h3,p,label,.small-note,.interactive-map-status){color:#fff!important;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 #chantiers-liste,#annuaire-liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
@@ -51,3 +51,16 @@ html body main #chantiers-liste article.annonce-card,html body main #annuaire-li
 #chantiers-liste .chantier-detail-liste dd{margin:0;color:#fff;overflow-wrap:anywhere}
 #chantiers-liste .chantier-detail-liste a{color:#d7b66e}
 @media (max-width:560px){#chantiers-liste .chantier-detail-liste{grid-template-columns:1fr}}
+
+/* Lisibilité (01/12/2026) : sur la page des marchés privés, toutes les cartes sont sombres et presque opaques,
+   le fond photographique est assombri et le bloc de recherche passe au-dessus de son titre. */
+html:root body:has(main.interior-page[data-fond="marches-prives"])::before{background:linear-gradient(rgba(5,12,24,.52),rgba(5,12,24,.52)),var(--mj-fond-image) center/cover no-repeat,#0a1a33!important}
+html body main :is(#recherche-privee,#annonces-privees,#guide-pistes,#autres-familles .related-rubric-card){display:block!important;width:100%!important;box-sizing:border-box!important;background:rgba(7,18,37,.84)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(213,181,108,.5)!important;border-radius:14px!important;padding:18px 22px!important;margin:16px 0!important;box-shadow:0 6px 24px rgba(0,0,0,.35)!important}
+html body main :is(#recherche-privee,#annonces-privees,#guide-pistes,#autres-familles .related-rubric-card) :is(h2,h3,p,label,li,.small-note,.interactive-map-status){color:#fff!important;text-shadow:none!important}
+html body main #autres-familles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+html body main #autres-familles .related-rubric-card{margin:0!important}
+@media (max-width:640px){html body main #autres-familles{grid-template-columns:1fr}}
+html body main :is(#annonces-liste,#annuaire-liste,#chantiers-liste) .annonce-card{background:rgba(255,255,255,.1)!important}
+#chantiers-prives .form-field,#annuaire-batiment .form-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+#chantiers-prives .form-field select,#chantiers-prives .form-field input,#annuaire-batiment .form-field select,#annuaire-batiment .form-field input{width:100%;box-sizing:border-box;height:42px;margin:0}
+#chantiers-prives .annonce-filtres button,#annuaire-batiment .annonce-filtres button{height:42px}
