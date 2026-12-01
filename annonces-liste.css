@@ -74,3 +74,5 @@ html body main#page-marches-prives #entete-prive .interior-lede:not(.mj-signatur
 html body main#page-marches-prives #recherche-privee{margin:6px 0 14px!important}
 @media (max-width:640px){html body main#page-marches-prives #entete-prive h1{font-size:25px!important}html body main#page-marches-prives #entete-prive .mj-signature{font-size:15px!important}html body main#page-marches-prives #entete-prive .interior-lede:not(.mj-signature){font-size:13px!important}}
 
+/* Chiffres en évidence (01/12/2026). */
+html body main :is(#chantiers-prives,#annuaire-batiment,#annonces-privees,#recherche-privee) :is(.chiffre,p .chiffre,h3 .chiffre,li .chiffre){color:#ffd166!important;font-weight:700!important}
