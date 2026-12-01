@@ -28,7 +28,7 @@ if (root) {
   const norm = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
   const resoudreMetier = (texte) => {
     const brut = String(texte).trim(), t = norm(brut);
-    if (t.length < 3) return { erreur: "Écrivez votre métier (3 lettres au moins) ou votre numéro SIREN." };
+    if (t.length < 3) return { erreur: "Écrivez votre métier (3 lettres au moins) ou votre code NAF/APE." };
     const code = brut.toUpperCase().replace(/[\s.]/g, "").match(/^(\d{2})(\d{2})([A-Z])$/);
     const naf = code ? `${code[1]}.${code[2]}${code[3]}` : null;
     if (naf) return METIERS_CHANTIER[naf] ? { naf, metier: METIERS_CHANTIER[naf].nom, mots: undefined } : { erreur: `Le code ${naf} n'est pas encore reconnu : écrivez votre métier avec vos mots.` };
@@ -79,7 +79,7 @@ if (root) {
     out.replaceChildren();
     if (!SIREN_RE.test(siren)) {
       const dep = (form.elements.dep?.value || "").trim().toUpperCase().replace(/^0+(?=\d{2})/, "");
-      if (!/^(\d{2}|2[AB]|97\d)$/.test(dep)) { say("Pour chercher par métier, indiquez aussi votre département (ex. : 69).", true); return; }
+      if (!/^(\d{2}|2[AB]|97\d)$/.test(dep)) { say("Indiquez aussi votre département (ex. : 69).", true); return; }
       const m = resoudreMetier(saisie); if (m.erreur) { say(m.erreur, true); return; }
       button.disabled = true;
       try { await lancer({ siren: "", nom: "Votre recherche", departement: dep, effectif: null, tranche: "", ...m }); } finally { button.disabled = false; }
