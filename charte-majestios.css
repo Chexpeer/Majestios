@@ -771,3 +771,6 @@ html:root body:has(main.interior-page[data-fond]):not(:has(main[data-fond="suivi
 
 /* Accueil : titre et cube remontés d'environ 2 cm (01/12/2026). */
 html:root:root:root:root:root:root:root:root:root:root:root:root body.homepage main.home-main{padding-top:1px!important}
+
+/* Logo MajestiOS (01/12/2026) : la gemme remplace le carré doré dans l'en-tête et le pied de page. */
+html:root:root:root:root:root:root:root:root:root:root:root:root body .brand .brand-mark{background:url("visuels/logo/marque-96.png") center/contain no-repeat!important;border:0!important;box-shadow:none!important;color:transparent!important;font-size:0!important;text-shadow:none!important;width:44px!important;height:44px!important;border-radius:0!important}
