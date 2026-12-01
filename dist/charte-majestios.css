@@ -768,3 +768,6 @@ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:
 
 /* Lisibilité des rubriques (01/12/2026) : voile sombre uniforme sur la photo de fond, pour que les textes restent lisibles partout. */
 html:root body:has(main.interior-page[data-fond]):not(:has(main[data-fond="suivi-commercial"].espace-sombre))::before{background:linear-gradient(rgba(5,12,24,.52),rgba(5,12,24,.52)),var(--mj-fond-image) center/cover no-repeat,#0a1a33!important}
+
+/* Accueil : titre et cube remontés d'environ 2 cm (01/12/2026). */
+html:root:root:root:root:root:root:root:root:root:root:root:root body.homepage main.home-main{padding-top:1px!important}
