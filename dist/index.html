@@ -48,10 +48,12 @@
         <h2 id="demo-title">Trouvez des chantiers à reprendre en sous-traitance</h2>
         <p class="demo-intro">Essayez gratuitement, sans inscription : chantiers récents notés de 0 à 20.</p>
         <form novalidate>
-          <label>Votre métier ou code NAF/APE<input name="siren" autocomplete="off" placeholder="charpente ou 43.91A" maxlength="80" required></label>
-          <label class="demo-dep">Département<input name="dep" autocomplete="off" inputmode="text" placeholder="69" maxlength="3" required></label>
+          <label>Votre métier ou code NAF/APE<input name="siren" autocomplete="off" placeholder="charpente ou 43.91A" maxlength="80"></label>
+          <label class="demo-dep">Département<input name="dep" autocomplete="off" inputmode="text" placeholder="69" maxlength="3"></label>
+          <label class="demo-siren">SIREN (facultatif)<input name="numsiren" autocomplete="off" inputmode="numeric" placeholder="123 456 789" maxlength="14"></label>
           <button type="submit">Voir mes chantiers</button>
         </form>
+        <p class="demo-aide">Saisir votre SIREN permet d'évaluer vos chances d'être positionné sur un chantier : la note tient alors compte de la taille de votre entreprise.</p>
         <p data-demo-status role="status" hidden></p>
         <div data-demo-out></div>
       </section>
