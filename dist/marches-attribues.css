@@ -9,3 +9,28 @@
 @media (max-width:640px){#marches-attribues .marche-filtres{grid-template-columns:1fr}}
 #marches-attribues .marche-filtres-action{display:flex;align-items:flex-end;margin:0}
 #marches-attribues .marche-filtres-action .button-primary{min-height:44px}
+
+/* Lisibilité, couleurs et contrastes (02/12/2026) : moteur plus haut, cartes sombres, informations en couleur. */
+html body main#page-marches-attribues{padding-top:14px!important}
+html body main#page-marches-attribues #entete-attribues{padding:4px 0!important;margin:0 0 6px!important}
+html body main#page-marches-attribues #entete-attribues h1{font-size:30px!important;line-height:1.15!important;margin:0 0 6px!important}
+html body main#page-marches-attribues #entete-attribues .interior-lede{font-size:14px!important;line-height:1.5!important;margin:0!important}
+html body main#page-marches-attribues #entete-attribues .eyebrow{margin:0 0 4px!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches,#gagnants){background:rgba(7,18,37,.82)!important;border:1px solid rgba(240,195,95,.45)!important;border-radius:16px!important;padding:16px 18px!important;color:#fff!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important;width:100%!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches,#gagnants) :is(h2,label,p,span.small-note){color:#fff!important;text-shadow:none!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches,#gagnants)>p:not(.small-note):not([role]){font-size:13px!important;line-height:1.45!important;margin:4px 0 8px!important;color:#d9e2ef!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches,#gagnants) .interactive-map-status{color:#f0c35f!important;font-weight:800!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches-liste,#gagnants-liste) .opportunity-result-card{background:linear-gradient(160deg,rgba(14,32,62,.95),rgba(7,18,37,.95))!important;border:1px solid rgba(143,227,200,.35)!important;border-left:5px solid #f0c35f!important;border-radius:14px!important;color:#fff!important;box-shadow:0 8px 22px rgba(0,0,0,.4)!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches-liste,#gagnants-liste) .opportunity-result-card :is(h3,p,strong,span){text-shadow:none!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches-liste,#gagnants-liste) .opportunity-result-card :is(h3,p){color:#fff!important;text-shadow:none!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches-liste,#gagnants-liste) .opportunity-result-card h3{font-size:17px!important;line-height:1.3!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches-liste,#gagnants-liste) .opportunity-result-card .eyebrow{color:#8fe3c8!important;font-weight:800!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches-liste,#gagnants-liste) .opportunity-result-card strong{color:#f0c35f!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches-liste,#gagnants-liste) .opportunity-result-card .val-gagnant{color:#8fe3c8!important;font-weight:800!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches-liste,#gagnants-liste) .opportunity-result-card .val-montant{color:#ffd166!important;font-weight:800!important;font-size:1.08em!important}
+html body main#page-marches-attribues #marches-attribues .chiffre{color:#ffd166!important;font-weight:800!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches-alertes){background:rgba(7,18,37,.82)!important;border:1px solid rgba(143,227,200,.4)!important;border-radius:14px!important;color:#fff!important}
+html body main#page-marches-attribues #marches-attribues :is(#marches-alertes) :is(h3,p,strong){color:#fff!important}
+html body main#page-marches-attribues #marches-attribues .opportunity-result-card .marche-badge{background:rgba(143,227,200,.18)!important;color:#8fe3c8!important;border:1px solid rgba(143,227,200,.5)!important;border-radius:999px!important;display:inline-block;padding:3px 10px!important;font-weight:700!important}
+html body main#page-marches-attribues #marches-attribues .opportunity-result-card .btn-postuler{display:inline-block;margin-top:10px;padding:9px 16px;border-radius:999px;background:linear-gradient(135deg,#ffd166,#f0a93c)!important;color:#0a1a33!important;text-shadow:none!important;font-weight:800;text-decoration:none!important;box-shadow:0 4px 14px rgba(240,169,60,.35)}
+html body main#page-marches-attribues #marches-attribues .opportunity-result-card .btn-postuler:hover{filter:brightness(1.08)}

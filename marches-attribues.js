@@ -20,10 +20,10 @@ if (root) {
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const fact = (article, label, value) => {
+  const fact = (article, label, value, cls) => {
     if (!value) return;
     const p = el("p");
-    p.append(el("strong", "", label + " : "), document.createTextNode(value));
+    p.append(el("strong", "", label + " : "), cls ? el("span", cls, value) : document.createTextNode(value));
     article.append(p);
   };
 
@@ -136,14 +136,17 @@ if (root) {
     article.dataset.uid = item.uid;
     article.append(el("p", "eyebrow", ("MARCHÉ ATTRIBUÉ" + (kindLabel(item.kind) ? " · " + kindLabel(item.kind) : "")).toUpperCase()));
     article.append(el("h3", "", item.object));
-    fact(article, "Gagné par", item.winners);
+    fact(article, "Gagné par", item.winners, "val-gagnant");
     fact(article, "Acheteur", [item.buyer, [item.buyerCommune, item.buyerDept && "dép. " + item.buyerDept].filter(Boolean).join(", ")].filter(Boolean).join(" — "));
-    fact(article, "Montant", formatAmount(item.amount) + (item.amountFlag ? " (montant à vérifier)" : ""));
-    fact(article, "Offres reçues", item.offers === null ? "" : String(item.offers));
+    fact(article, "Montant", formatAmount(item.amount) + (item.amountFlag ? " (montant à vérifier)" : ""), "val-montant");
+    fact(article, "Offres reçues", item.offers === null ? "" : String(item.offers), "val-montant");
     fact(article, "Durée", item.durationMonths ? item.durationMonths + " mois" : "");
     fact(article, "Procédure", item.procedure);
     fact(article, "Notifié le", formatDateFr(item.awardedOn));
     if (item.subcontracting) article.append(el("p", "marche-badge", "Sous-traitance déclarée par le titulaire"));
+    const lien = el("a", "btn-postuler", "Me proposer en sous-traitance →");
+    lien.href = "espace-membre.html?retour=annonces#creation";
+    article.append(lien);
     return article;
   };
 
@@ -154,7 +157,7 @@ if (root) {
     article.append(el("h3", "", item.name));
     fact(article, "Lieu", [item.commune, item.dept && "dép. " + item.dept].filter(Boolean).join(", "));
     fact(article, "Marchés obtenus (6 mois)", String(item.contracts));
-    fact(article, "Montant médian", item.medianAmount === null ? "" : formatAmount(item.medianAmount));
+    fact(article, "Montant médian", item.medianAmount === null ? "" : formatAmount(item.medianAmount), "val-montant");
     return article;
   };
 

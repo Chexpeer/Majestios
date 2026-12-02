@@ -1,6 +1,6 @@
 // Met en évidence les nombres d'entreprises (couleur dorée) dans les listes de chantiers et d'entreprises : traitement du texte affiché, aucune donnée modifiée.
 // Seuls les nombres d'entreprises sont mis en évidence : nombre suivi de « entreprises » ou de « en <métier> ».
-const CHIFFRE = /\d+(?:[\u202f\u00a0 ]\d{3})*(?=\s+(?:entreprises?|en\s))/g;
+const CHIFFRE = /\d+(?:[\u202f\u00a0 ]\d{3})*(?=\s+(?:entreprises?|march[ée]|en\s))/g;
 export function decouper(texte) {
   const parts = []; let dernier = 0;
   for (const m of String(texte).matchAll(CHIFFRE)) {
