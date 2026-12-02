@@ -159,6 +159,7 @@
     "alertes-marches.mjs",
     "marches-attribues.js",
     "marches-attribues.css",
+    "developpement-concept.css",
     "pages/solutions/assistant-majestios.html",
     "assistant-majestios.css",
     "majestios-chat.css",
