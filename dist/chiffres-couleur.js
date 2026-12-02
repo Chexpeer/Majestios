@@ -1,5 +1,5 @@
 import { surligner } from "./chiffres-couleur.mjs";
-const zones = ["#chantiers-liste", "#chantiers-meta", "#annuaire-liste", "#annuaire-meta", "#annonces-liste"].map((s) => document.querySelector(s)).filter(Boolean);
+const zones = ["#chantiers-liste", "#chantiers-meta", "#annuaire-liste", "#annuaire-meta", "#annonces-liste", "#marches-meta", "#marches-statut"].map((s) => document.querySelector(s)).filter(Boolean);
 let enCours = false;
 const observer = new MutationObserver(() => {
   if (enCours) return; enCours = true;
