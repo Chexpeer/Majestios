@@ -280,11 +280,12 @@
                 (officialUrl ? '<a href="' + escapeHtml(officialUrl) + '" target="_blank" rel="noopener noreferrer">Fiche officielle de l’entreprise ↗</a>' : '') +
                 (webUrl ? '<a href="' + escapeHtml(webUrl) + '" target="_blank" rel="noopener noreferrer">Chercher sur le web ↗</a>' : '') + '</p>' : '') +
 
-              (siren ? '<div class="bodacc-contact"><button type="button" class="button-secondary button-compact" data-contact-siren="' + escapeHtml(siren) + '" data-contact-nom="' + escapeHtml(record.commercant || "") + '" data-contact-commune="' + escapeHtml(record.ville || "") + '" data-contact-cp="' + escapeHtml(record.cp || "") + '">Trouver le téléphone</button><div class="bodacc-contact-resultat" role="status"></div></div>' : '') +
+              (siren ? '<div class="bodacc-contact"><button type="button" class="button-secondary button-compact" data-contact-siren="' + escapeHtml(siren) + '" data-contact-nom="' + escapeHtml(record.commercant || "") + '" data-contact-commune="' + escapeHtml(record.ville || "") + '" data-contact-cp="' + escapeHtml(record.cp || "") + '">Trouver le téléphone</button><div class="bodacc-contact-resultat" role="status"></div></div><div class="bodacc-crm"><button type="button" class="button-secondary button-compact" data-crm-siren="' + escapeHtml(siren) + '" data-crm-nom="' + escapeHtml(record.commercant || "") + '" data-crm-commune="' + escapeHtml(record.ville || "") + '">Ajouter à mon CRM</button> <span class="bodacc-crm-note small-note" role="status"></span></div>' : '') +
               '<a class="button-primary button-compact opportunity-contact-link" href="' + escapeHtml(contactUrl) + '">Demander un accompagnement →</a>' +
               '</article>';
           }).join("");
           import("./contact-entreprise.mjs").then((m) => { if (!results.dataset.contactReady) { results.dataset.contactReady = "1"; m.brancher(results); } }).catch(() => {});
+          import("./crm-ajout.mjs").then((m) => { if (!results.dataset.crmReady) { results.dataset.crmReady = "1"; m.brancherAjout(results); } }).catch(() => {});
           empty.textContent = filtered.length + " signal(aux) BODACC affiché(s). La qualification commerciale reste à confirmer par l’équipe MajestiOS.";
           empty.insertAdjacentElement("afterend", results);
         }
