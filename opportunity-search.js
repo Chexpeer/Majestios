@@ -31,6 +31,15 @@
     "bodacc-procedures": ["procédure collective", "redressement judiciaire", "liquidation judiciaire", "sauvegarde"],
     "bodacc-radiations": ["radiation", "cessation", "dissolution", "clôture"]
   };
+  // Familles officielles du BODACC (champ familleavis_lib) : filtrées à la source, car les annonces
+  // les plus récentes sont presque toutes des dépôts de comptes et masqueraient les autres événements.
+  const BODACC_FAMILY_FILTERS = {
+    "bodacc-creations": ["Créations", "Immatriculations"],
+    "bodacc-cessions": ["Ventes et cessions"],
+    "bodacc-modifications": ["Modifications diverses"],
+    "bodacc-procedures": ["Procédures collectives", "Procédures de conciliation", "Procédures de rétablissement professionnel"],
+    "bodacc-radiations": ["Radiations"]
+  };
   const PRIVATE_CATEGORIES_NOT_CONNECTED = new Set([
     "immobilier", "emploi", "sous-traitance-offres", "sous-traitance-recherche"
   ]);
@@ -191,7 +200,10 @@
         empty.textContent = "Ce département n’est pas reconnu. Choisissez un département français disponible ou « Tous les départements ».";
         return;
       }
-      if (departments.length) bodaccUrl.searchParams.set("where", 'departement_nom_officiel = "' + departments[0].label.replace(/"/g, '\\"') + '"');
+      const bodaccWhere = [];
+      if (BODACC_FAMILY_FILTERS[category]) bodaccWhere.push("(" + BODACC_FAMILY_FILTERS[category].map((family) => 'familleavis_lib = "' + family + '"').join(" OR ") + ")");
+      if (departments.length) bodaccWhere.push('departement_nom_officiel = "' + departments[0].label.replace(/"/g, '\\"') + '"');
+      if (bodaccWhere.length) bodaccUrl.searchParams.set("where", bodaccWhere.join(" AND "));
       const request = beginRequest(panel);
       try {
         const response = await fetch(bodaccUrl.toString(), { headers: { Accept: "application/json" }, signal: request.signal });
@@ -220,16 +232,10 @@
             "bodacc-procedures": ["procedure", "jugement"],
             "bodacc-radiations": ["radiation", "cessation", "dissolution"]
           }[category];
-          const familyKnown = Object.values({
-            creations: ["creation", "immatriculation", "constitution"],
-            cessions: ["vente", "cession"],
-            modifications: ["modification"],
-            procedures: ["procedure", "jugement"],
-            radiations: ["radiation", "cessation", "dissolution"]
-          }).some((terms) => terms.some((term) => family.includes(normalize(term))));
-          // La famille officielle prime sur les détails, qui peuvent mentionner d'autres événements.
+          // La famille officielle de l'annonce fait foi dès qu'elle est renseignée (ex. « Dépôts des comptes »
+          // n'est jamais une création) ; la recherche dans le texte ne sert que si la famille est absente.
           const categoryMatches = !categoryTerms?.length || (
-            familyKnown
+            family
               ? categoryFamilyTerms.some((term) => family.includes(normalize(term)))
               : categoryTerms.some((term) => haystack.includes(normalize(term)))
           );
