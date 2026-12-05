@@ -66,6 +66,14 @@ html body main#page-resultats #search-results-panel .opportunity-result-card .ey
 html body main#page-resultats #search-results-panel .opportunity-result-card strong{color:#f0c35f!important}
 html body main#page-resultats #search-results-panel .opportunity-result-card a.button-primary{background:linear-gradient(135deg,#ffd166,#f0a93c)!important;color:#0a1a33!important;text-shadow:none!important;font-weight:800!important;border:0!important;border-radius:999px!important;box-shadow:0 4px 14px rgba(240,169,60,.35)!important}
 html body main#page-resultats .opportunity-source-note{color:#d9e2ef!important;text-shadow:none!important}
+html body main#page-resultats #mes-veilles{background:rgba(7,18,37,.84)!important;border:1px solid rgba(143,227,200,.45)!important;border-radius:16px!important;padding:14px 18px!important;margin:14px 0 0!important;color:#fff!important}
+html body main#page-resultats #mes-veilles :is(h2,p,a:not(.button-primary)){color:#fff!important;text-shadow:none!important}
+html body main#page-resultats #mes-veilles h2{color:#8fe3c8!important;font-size:18px!important;margin:0 0 8px!important}
+html body main#page-resultats #mes-veilles a:not(.button-primary){color:#ffd166!important;font-weight:700!important}
+html body main#page-resultats #mes-veilles .veilles-note{font-size:13px!important;color:#d9e2ef!important;margin:6px 0!important}
+html body main#page-resultats #mes-veilles .veille-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0;padding:8px 12px;border-left:4px solid #f0c35f;background:rgba(255,255,255,.06);border-radius:10px}
+html body main#page-resultats #mes-veilles .veille-ligne p{flex:1 1 220px;margin:0!important;font-weight:700}
+html body main#page-resultats #mes-veilles .button-primary{background:linear-gradient(135deg,#ffd166,#f0a93c)!important;color:#0a1a33!important;text-shadow:none!important;font-weight:800!important;border:0!important;border-radius:999px!important;padding:8px 16px!important;text-decoration:none!important;cursor:pointer}
 </style>
   <script src="catalogue-majestios.js" defer></script>
   <script src="rubric-search.js" defer></script>
@@ -73,6 +81,7 @@ html body main#page-resultats .opportunity-source-note{color:#d9e2ef!important;t
   <script src="search-results.js" defer></script>
   <script src="navigation-tiroirs.js" defer></script>
   <script src="fond-aleatoire.js"></script>
+  <script type="module" src="veilles-ui.js"></script>
   
 </head>
 <body>
@@ -92,6 +101,7 @@ html body main#page-resultats .opportunity-source-note{color:#d9e2ef!important;t
       <dl class="category-active-filters" id="search-active-filters"></dl>
       <p class="category-results-empty">La recherche va interroger les sources officielles selon vos critères. Les résultats affichés doivent être vérifiés sur leur publication d’origine.</p>
     </section>
+    <section id="mes-veilles" class="veilles-box" aria-live="polite"></section>
     <p class="search-results-return"><a class="button-primary" href="marches-publics.html#recherche-avancee-ancre">← Modifier les critères</a></p>
   </main>
   <footer class="site-footer"><a class="brand footer-brand" href="index.html"><span class="brand-mark" aria-hidden="true">M</span><span>majesti<span class="brand-os">OS</span></span></a><p>Repérer les pistes. Garder le discernement.</p><span class="footer-legal">MajestiOS · Une nouvelle perspective sur votre marché</span></footer>
