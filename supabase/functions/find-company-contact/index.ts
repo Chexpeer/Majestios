@@ -1,6 +1,19 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
-import { apiResponse, isAllowedOrigin, readJsonLimited } from "../_shared/cheexpeer-api.mjs";
-import { trouverCoordonnees, chercherReel } from "../_shared/company-contact-core.mjs";
+import { trouverCoordonnees, chercherReel } from "./company-contact-core.mjs";
+
+const STATIC_ORIGINS = new Set(["https://majestios.vercel.app"]);
+const isAllowedOrigin = (origin: string, configured = "") => STATIC_ORIGINS.has(origin) || configured.split(",").map((x) => x.trim()).filter(Boolean).includes(origin);
+function apiResponse(status: number, body: unknown, origin: string | null = null, configured = "") {
+  const headers = new Headers({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" });
+  if (origin && isAllowedOrigin(origin, configured)) { headers.set("access-control-allow-origin", origin); headers.set("vary", "Origin"); }
+  return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
+}
+async function readJsonLimited(request: Request, maxBytes: number) {
+  const text = await request.text().catch(() => null);
+  if (text === null) return { ok: false, status: 400 };
+  if (new TextEncoder().encode(text).byteLength > maxBytes) return { ok: false, status: 413 };
+  try { return { ok: true, status: 200, value: JSON.parse(text) }; } catch { return { ok: false, status: 400 }; }
+}
 
 // Réservée aux membres connectés : jeton valide obligatoire, aucune action sans session.
 Deno.serve(async (request: Request) => {

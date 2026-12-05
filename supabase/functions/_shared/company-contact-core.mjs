@@ -1,7 +1,7 @@
 // « Trouver le téléphone » : coordonnées d'une entreprise pour un membre connecté.
 // Recherche directe sur Google Maps (décision du propriétaire du 05/12/2026 : pas de liste ADEME).
 // Une seule recherche payante par entreprise (mémoire), et un nombre limité de recherches par membre et par jour.
-import { chercherLieu, validateFichesInput } from "./mission-fiches-core.mjs";
+import { chercherLieu, validateFichesInput } from "./google-lieu-core.mjs";
 
 export const LIMITE_JOUR = 10;
 export const VALIDITE_VIDE_JOURS = 30; // une fiche où rien n'a été trouvé peut être cherchée de nouveau après 30 jours
