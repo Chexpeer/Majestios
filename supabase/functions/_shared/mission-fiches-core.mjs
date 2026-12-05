@@ -40,7 +40,7 @@ async function lireAnnuaire(siren, fetchImpl) {
 }
 
 /** Recherche Google Places (identifiant, nom, adresse, lien, site web, téléphone). Correspondance vérifiée sur le code postal ou la commune. */
-async function chercherLieu(e, key, fetchImpl) {
+export async function chercherLieu(e, key, fetchImpl) {
   const q = [e.nom, e.commune].filter(Boolean).join(" ");
   if (!q) return { statut: "non cherché" };
   const res = await fetchImpl(new URL(PLACES_URL), {

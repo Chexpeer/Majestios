@@ -30,7 +30,7 @@ Deno.serve(async (request: Request) => {
       userId: who.user.id,
       etat: async (user: string, siren: string) => (await admin.rpc("company_contact_state", { p_user: user, p_siren: siren })).data,
       stocker: async (user: string, siren: string, fiche: unknown) => { await admin.rpc("company_contact_store", { p_user: user, p_siren: siren, p_fiche: fiche }); },
-      chercher: chercherReel({ admin, googleKey })
+      chercher: chercherReel({ googleKey })
     });
     if (!result.ok) return apiResponse(result.error === "DAILY_LIMIT" ? 429 : result.error === "INVALID_INPUT" ? 400 : 502, result, origin, configuredOrigins);
     return apiResponse(200, result, origin, configuredOrigins);

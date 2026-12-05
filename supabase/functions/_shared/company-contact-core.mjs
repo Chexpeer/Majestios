@@ -1,7 +1,7 @@
 // « Trouver le téléphone » : coordonnées d'une entreprise pour un membre connecté.
-// Réutilise la mission « fiches de contacts » (annuaire officiel, liste RGE de l'ADEME, Google Maps, site de l'entreprise).
+// Recherche directe sur Google Maps (décision du propriétaire du 05/12/2026 : pas de liste ADEME).
 // Une seule recherche payante par entreprise (mémoire), et un nombre limité de recherches par membre et par jour.
-import { runFichesMission, validateFichesInput } from "./mission-fiches-core.mjs";
+import { chercherLieu, validateFichesInput } from "./mission-fiches-core.mjs";
 
 export const LIMITE_JOUR = 10;
 export const VALIDITE_VIDE_JOURS = 30; // une fiche où rien n'a été trouvé peut être cherchée de nouveau après 30 jours
@@ -52,4 +52,11 @@ export async function trouverCoordonnees({ input, userId, etat, stocker, cherche
   return { ok: true, coordonnees, memoire: false };
 }
 
-export const chercherReel = ({ admin, googleKey, fetchImpl = fetch }) => (e) => runFichesMission({ entreprises: [e] }, { admin, googleKey, fetchImpl, pauseMs: 0 });
+/** Recherche réelle : Google Maps seulement. Une erreur Google n'est jamais mise en mémoire. */
+export const chercherReel = ({ googleKey, fetchImpl = fetch }) => async (e) => {
+  if (!googleKey) return { fiches: [] };
+  const g = await chercherLieu(e, googleKey, fetchImpl);
+  if (String(g.statut).startsWith("erreur")) return { fiches: [] };
+  const trouve = !!(g.telephone || g.site_web || g.lien_google_maps);
+  return { fiches: [{ siren: e.siren, nom: e.nom, telephone: g.telephone ?? null, telephone_source: g.telephone ? "Google Maps" : null, emails: [], site_web: g.site_web ?? null, google: g, sources: trouve ? ["Google Maps"] : [] }] };
+};

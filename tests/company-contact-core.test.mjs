@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LIMITE_JOUR, validateContactInput, simplifierFiche, trouverCoordonnees } from "../supabase/functions/_shared/company-contact-core.mjs";
+import { LIMITE_JOUR, validateContactInput, simplifierFiche, trouverCoordonnees, chercherReel } from "../supabase/functions/_shared/company-contact-core.mjs";
 
 const input = { siren: "133 374 033", nom: "LE FOURNIL DE MERYL", commune: "Valbonne", code_postal: "06560" };
 const fiche = { siren: "133374033", nom: "LE FOURNIL DE MERYL", telephone: "04 93 00 00 00", telephone_source: "Google Maps", emails: [], sources: ["Google Maps"], google: { statut: "correspondance probable", telephone: "04 93 00 00 00", lien_google_maps: "https://maps.google.com/?cid=1" } };
@@ -43,3 +43,12 @@ test("échec de la recherche : erreur claire", async () => {
   const r = await trouverCoordonnees({ input, userId: "u", etat: async () => ({ cached: null, used_today: 0 }), stocker: async () => {}, chercher: async () => ({ fiches: [] }) });
   assert.deepEqual(r, { ok: false, error: "LOOKUP_FAILED" });
 });
+
+test("recherche réelle : Google seulement, erreur Google non mémorisée, clé absente = échec", async () => {
+  const ok = await chercherReel({ googleKey: "k", fetchImpl: async () => ({ ok: true, json: async () => ({ places: [{ id: "p", displayName: { text: "LE FOURNIL DE MERYL" }, formattedAddress: "1 rue, 06560 Valbonne", googleMapsUri: "https://maps.google.com/?cid=1", nationalPhoneNumber: "04 93 00 00 00" }] }) }) })(input2);
+  assert.equal(ok.fiches[0].telephone, "04 93 00 00 00"); assert.equal(ok.fiches[0].telephone_source, "Google Maps");
+  const ko = await chercherReel({ googleKey: "k", fetchImpl: async () => ({ ok: false, status: 500 }) })(input2);
+  assert.deepEqual(ko.fiches, []);
+  assert.deepEqual((await chercherReel({})(input2)).fiches, []);
+});
+const input2 = { siren: "133374033", nom: "LE FOURNIL DE MERYL", commune: "Valbonne", code_postal: "06560" };
