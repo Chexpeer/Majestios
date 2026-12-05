@@ -1,0 +1,14 @@
+/* Intelligence économique (05/12/2026) : lisible sur photo, couleurs de la charte. */
+html body main#page-ie .ie-bloc{background:rgba(7,18,37,.84)!important;border:1px solid rgba(240,195,95,.45)!important;border-radius:16px!important;padding:18px 20px!important;margin:0 0 18px!important;color:#fff!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
+html body main#page-ie :is(h2,h3,p,li,span,label){text-shadow:none!important}
+html body main#page-ie .ie-bloc h2{color:#ffd166!important;font-size:22px!important;margin:0 0 12px!important}
+html body main#page-ie .ie-bloc label{color:#fff!important;display:block;margin:0 0 12px}
+html body main#page-ie .ie-bloc select{display:block;margin-top:6px;min-width:260px;background:#fff!important;color:#0b1730!important;border:1px solid #c9d3e3!important;border-radius:8px!important;padding:9px!important;font:inherit}
+html body main#page-ie .ie-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+html body main#page-ie .ie-carte{background:linear-gradient(160deg,rgba(14,32,62,.95),rgba(7,18,37,.95))!important;border:1px solid rgba(143,227,200,.35)!important;border-left:5px solid #f0c35f!important;border-radius:14px!important;padding:14px 16px!important}
+html body main#page-ie .ie-carte h3{color:#8fe3c8!important;font-size:18px!important;margin:0 0 8px!important}
+html body main#page-ie .ie-liste{margin:0 0 8px;padding-left:20px}
+html body main#page-ie .ie-liste li,html body main#page-ie .ie-carte p,html body main#page-ie .ie-invite,html body main#page-ie .ie-fin{color:#fff!important;line-height:1.5!important}
+html body main#page-ie .ie-source{color:#b8c4d8!important;font-size:13px!important}
+html body main#page-ie .ie-fin{margin-top:14px}
+html body main#page-ie .ie-fin a{color:#8fe3c8!important;text-decoration:underline!important}
