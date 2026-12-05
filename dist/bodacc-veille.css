@@ -1,0 +1,11 @@
+/* Veille BODACC (05/12/2026) : lisible sur photo, couleurs de la charte. */
+html body main#page-bodacc-veille .bv-bloc{background:rgba(7,18,37,.84)!important;border:1px solid rgba(240,195,95,.45)!important;border-radius:16px!important;padding:18px 20px!important;margin:0 0 18px!important;color:#fff!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
+html body main#page-bodacc-veille :is(h2,h3,p){text-shadow:none!important}
+html body main#page-bodacc-veille .bv-bloc h2{color:#ffd166!important;font-size:22px!important;margin:0 0 10px!important}
+html body main#page-bodacc-veille .bv-bloc p{color:#fff!important;line-height:1.5!important}
+html body main#page-bodacc-veille .bv-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0}
+html body main#page-bodacc-veille a.bv-carte{display:block;background:linear-gradient(160deg,rgba(14,32,62,.95),rgba(7,18,37,.95))!important;border:1px solid rgba(143,227,200,.35)!important;border-left:5px solid #f0c35f!important;border-radius:14px!important;padding:14px 16px!important;text-decoration:none!important}
+html body main#page-bodacc-veille a.bv-carte:hover{border-color:#ffd166!important;transform:translateY(-2px)}
+html body main#page-bodacc-veille a.bv-carte h3{color:#8fe3c8!important;font-size:17px!important;margin:0 0 6px!important}
+html body main#page-bodacc-veille a.bv-carte p{color:#fff!important;font-size:14px!important;margin:0!important}
+html body main#page-bodacc-veille .bv-note{font-size:13px!important;opacity:.85}
