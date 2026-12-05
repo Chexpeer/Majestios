@@ -159,6 +159,7 @@
     "alertes-marches.mjs",
     "veilles.mjs",
     "bodacc-fiche.mjs",
+    "contact-entreprise.mjs",
     "veilles-ui.js",
     "marches-attribues.js",
     "marches-attribues.css",

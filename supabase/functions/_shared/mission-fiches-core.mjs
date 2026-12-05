@@ -3,28 +3,11 @@
 // officielle des entreprises RGE de l'ADEME (décision du 29/11/2026) ; puis Google Places et la lecture du site de l'entreprise, seulement pour ce qui manque.
 // Chaque champ garde sa source (ADEME / Google Maps / site de l'entreprise).
 // Décision du propriétaire (23/11/2026) : ces informations sont conservées dans la fiche, sans limite de 30 jours (cf. OUTILS-GOOGLE-CHEEXPEER).
+import { clean, validateFichesInput, chercherLieu, safeUrl, MAX_ENTREPRISES } from "./google-lieu-core.mjs";
+export { validateFichesInput, chercherLieu, MAX_ENTREPRISES };
 import { lireRgeParSiren, SOURCE_ADEME, SOURCE_ADEME_LONGUE } from "./ademe-rge-core.mjs";
 export const MISSION_TYPE_FICHES = "fiches_contacts";
-export const MAX_ENTREPRISES = 30;
-const SIREN = /^\d{9}$/;
 const COMPANIES_URL = "https://recherche-entreprises.api.gouv.fr/search";
-const PLACES_URL = "https://places.googleapis.com/v1/places:searchText";
-const clean = (v, n = 160) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-const norm = (v) => String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-
-export function validateFichesInput(input) {
-  if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some((k) => k !== "entreprises")) return { ok: false, error: "Champs non reconnus." };
-  if (!Array.isArray(input.entreprises) || input.entreprises.length < 1 || input.entreprises.length > MAX_ENTREPRISES) return { ok: false, error: `Entre 1 et ${MAX_ENTREPRISES} entreprises.` };
-  const seen = new Set(), out = [];
-  for (const e of input.entreprises) {
-    if (!e || typeof e !== "object" || Array.isArray(e)) return { ok: false, error: "Entreprise invalide." };
-    const siren = String(e.siren ?? "").replace(/\s/g, "");
-    if (!SIREN.test(siren)) return { ok: false, error: "SIREN invalide (9 chiffres)." };
-    if (seen.has(siren)) continue; seen.add(siren);
-    out.push({ siren, nom: clean(e.nom, 140) || null, commune: clean(e.commune, 80) || null, code_postal: clean(e.code_postal, 10) || null });
-  }
-  return { ok: true, value: { entreprises: out } };
-}
 
 /** Dirigeants publiés par l'annuaire officiel (registre) : qualité et nom tels que publiés, jamais plus. */
 async function lireAnnuaire(siren, fetchImpl) {
@@ -39,30 +22,6 @@ async function lireAnnuaire(siren, fetchImpl) {
   return { nom: clean(r.nom_complet, 140) || null, dirigeants, siret_siege: /^\d{14}$/.test(String(r.siege?.siret ?? "")) ? String(r.siege.siret) : null, adresse_siege: clean(r.siege?.adresse, 200) || null };
 }
 
-/** Recherche Google Places (identifiant, nom, adresse, lien, site web, téléphone). Correspondance vérifiée sur le code postal ou la commune. */
-async function chercherLieu(e, key, fetchImpl) {
-  const q = [e.nom, e.commune].filter(Boolean).join(" ");
-  if (!q) return { statut: "non cherché" };
-  const res = await fetchImpl(new URL(PLACES_URL), {
-    method: "POST", signal: AbortSignal.timeout(15000),
-    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.googleMapsUri,places.websiteUri,places.nationalPhoneNumber" },
-    body: JSON.stringify({ textQuery: q, maxResultCount: 3, languageCode: "fr", regionCode: "FR" })
-  });
-  if (!res.ok) return { statut: "erreur Google", code: res.status };
-  const places = (await res.json())?.places ?? [];
-  if (!places.length) return { statut: "non trouvé" };
-  const cp = clean(e.code_postal, 10), com = norm(e.commune), nom = norm(e.nom);
-  const score = (p) => { const adr = norm(p.formattedAddress); const n = norm(p.displayName?.text); return (cp && adr.includes(cp) ? 2 : 0) + (com && adr.includes(com) ? 1 : 0) + (nom && n && (n.includes(nom) || nom.includes(n)) ? 2 : 0); };
-  const best = [...places].sort((a, b) => score(b) - score(a))[0];
-  const s = score(best);
-  return { statut: s >= 3 ? "correspondance probable" : s >= 1 ? "à vérifier" : "à vérifier (adresse différente)", place_id: best.id ?? null, lien_google_maps: best.googleMapsUri ?? null, nom_google: clean(best.displayName?.text, 140) || null, site_web: safeUrl(best.websiteUri), telephone: clean(best.nationalPhoneNumber, 30) || null };
-}
-
-
-const BAD_HOST = /^(localhost|.*\.local|.*\.internal)$|^\d{1,3}(\.\d{1,3}){3}$|^\[/i;
-function safeUrl(u) {
-  try { const x = new URL(String(u ?? "")); if (!/^https?:$/.test(x.protocol) || BAD_HOST.test(x.hostname) || x.username || x.password) return null; return x.href.slice(0, 300); } catch { return null; }
-}
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const EMAIL_BAD = /\.(png|jpe?g|gif|svg|webp|css|js)$|^(sentry|example|votre|nom|email|prenom)@|@(sentry|example|wixpress|domain)\./i;
 const TEL_RE = /(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}/g;
