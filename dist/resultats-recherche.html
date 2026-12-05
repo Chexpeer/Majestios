@@ -47,12 +47,32 @@
  .opportunity-result-card>*{grid-column:1/-1}
  .search-results-return .button-primary{width:100%;white-space:normal}
 }
+
+/* Harmonisation avec les autres pages (05/12/2026) : fond photo + voile, panneaux sombres, moteur en bandeau. */
+html body main#page-resultats{padding-top:14px!important}
+html body main#page-resultats .search-results-hero{padding:4px 0!important;margin:0 0 8px!important}
+html body main#page-resultats .search-results-hero h1{color:#fff!important;font-size:32px!important;line-height:1.15!important;margin:0 0 6px!important;text-shadow:none!important}
+html body main#page-resultats .search-results-hero .eyebrow{color:#ffd166!important;text-shadow:none!important}
+html body main#page-resultats .search-results-hero .interior-lede{color:#d9e2ef!important;font-size:14px!important;text-shadow:none!important}
+html body main#page-resultats :is(#search-results-panel){background:rgba(7,18,37,.84)!important;border:1px solid rgba(240,195,95,.45)!important;border-radius:16px!important;padding:16px 18px!important;color:#fff!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
+html body main#page-resultats #search-results-panel>h2{color:#ffd166!important;font-size:20px!important;text-shadow:none!important}
+html body main#page-resultats #search-results-panel .category-active-filters{background:rgba(255,255,255,.06)!important;border:1px solid rgba(143,227,200,.35)!important}
+html body main#page-resultats #search-results-panel .category-active-filters dt{color:#ffd166!important}
+html body main#page-resultats #search-results-panel .category-active-filters dd{color:#fff!important}
+html body main#page-resultats #search-results-panel .category-results-empty{background:rgba(255,255,255,.06)!important;border:1px solid rgba(143,227,200,.35)!important;color:#fff!important}
+html body main#page-resultats #search-results-panel .opportunity-result-card{background:linear-gradient(160deg,rgba(14,32,62,.95),rgba(7,18,37,.95))!important;border:1px solid rgba(143,227,200,.35)!important;border-left:5px solid #f0c35f!important;border-radius:14px!important;color:#fff!important;box-shadow:0 8px 22px rgba(0,0,0,.4)!important}
+html body main#page-resultats #search-results-panel .opportunity-result-card :is(h3,p,span){color:#fff!important;text-shadow:none!important}
+html body main#page-resultats #search-results-panel .opportunity-result-card .eyebrow{color:#8fe3c8!important;font-weight:800!important}
+html body main#page-resultats #search-results-panel .opportunity-result-card strong{color:#f0c35f!important}
+html body main#page-resultats #search-results-panel .opportunity-result-card a.button-primary{background:linear-gradient(135deg,#ffd166,#f0a93c)!important;color:#0a1a33!important;text-shadow:none!important;font-weight:800!important;border:0!important;border-radius:999px!important;box-shadow:0 4px 14px rgba(240,169,60,.35)!important}
+html body main#page-resultats .opportunity-source-note{color:#d9e2ef!important;text-shadow:none!important}
 </style>
   <script src="catalogue-majestios.js" defer></script>
   <script src="rubric-search.js" defer></script>
   <script src="app.js" defer></script>
   <script src="search-results.js" defer></script>
   <script src="navigation-tiroirs.js" defer></script>
+  <script src="fond-aleatoire.js"></script>
   
 </head>
 <body>
@@ -61,7 +81,7 @@
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Ouvrir le menu"><span></span><span></span><span></span></button>
     <nav class="site-nav" id="site-nav" aria-label="Navigation principale"><a href="index.html">Accueil</a><a href="marches-publics.html">Marchés</a><a href="developpement-commercial.html">Développement</a><a href="reseaux-synergies.html">Réseau</a><a href="facturation-electronique.html">Solutions</a><a href="espace-membre.html">Mon espace</a></nav>
   </header>
-  <main class="section-wrap interior-page search-results-page">
+  <main data-fond="marches-publics" class="section-wrap interior-page search-results-page" id="page-resultats">
     <header class="search-results-hero">
       <p class="eyebrow">MAJESTIOS · RECHERCHE</p>
       <h1>Résultats</h1>
