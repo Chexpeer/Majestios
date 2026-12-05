@@ -12,3 +12,7 @@ html body main#page-ie .ie-liste li,html body main#page-ie .ie-carte p,html body
 html body main#page-ie .ie-source{color:#b8c4d8!important;font-size:13px!important}
 html body main#page-ie .ie-fin{margin-top:14px}
 html body main#page-ie .ie-fin a{color:#8fe3c8!important;text-decoration:underline!important}
+html body main#page-ie .ie-etapes{margin:0 0 14px;padding-left:22px}
+html body main#page-ie .ie-etapes li{color:#fff!important;margin:2px 0}
+html body main#page-ie .ie-aide{color:#e9eefb!important;font-size:14px!important}
+html body main#page-ie .ie-liste li{margin:6px 0}
