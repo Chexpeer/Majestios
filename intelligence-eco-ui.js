@@ -33,22 +33,23 @@ if (host) {
     if (mon !== courant) return;
     sortie.replaceChildren();
 
-    const colA = el("section", "ie-carte"); colA.append(el("h3", "", "Qui gagne les marchés publics"));
+    const colA = el("section", "ie-carte"); colA.append(el("h3", "", "1. Qui gagne les marchés publics ici ?"));
     if (titulaires.status === "fulfilled") {
       const lignes = lignesTitulaires(titulaires.value, lignesVisibles(membre));
       if (!lignes.length) colA.append(el("p", "", "Aucune entreprise de ce département n’a remporté au moins 2 marchés sur les 6 derniers mois."));
       else {
         const ol = el("ol", "ie-liste");
-        for (const l of lignes) ol.append(el("li", "", l.nom + (l.commune ? " (" + l.commune + ")" : "") + " : " + l.marches + " marchés" + (l.median !== null ? ", montant médian " + formatAmount(l.median) : "")));
+        for (const l of lignes) ol.append(el("li", "", l.nom + (l.commune ? " (" + l.commune + ")" : "") + " : " + l.marches + " marchés remportés" + (l.median !== null ? ", d’un montant habituel de " + formatAmount(l.median) : "")));
         colA.append(ol);
+        colA.append(el("p", "ie-aide", "À quoi ça sert : ce sont les concurrents à connaître dans votre département, ou des entreprises avec lesquelles vous associer ou sous-traiter."));
       }
       colA.append(el("p", "ie-source", "Source : marchés publics attribués, 6 derniers mois, entreprises titulaires d’au moins 2 marchés."));
     } else colA.append(el("p", "", "Les marchés attribués sont momentanément inaccessibles."));
 
-    const colB = el("section", "ie-carte"); colB.append(el("h3", "", "Ce qui bouge chez les entreprises"));
+    const colB = el("section", "ie-carte"); colB.append(el("h3", "", "2. Quelles entreprises bougent ici ?"), el("p", "ie-aide", "Nombre d’annonces légales publiées ces " + JOURS + " derniers jours :"));
     if (bodacc.status === "fulfilled") {
       const ul = el("ul", "ie-liste");
-      for (const f of regrouperBodacc(bodacc.value)) ul.append(el("li", "", f.libelle + " : " + f.total));
+      for (const f of regrouperBodacc(bodacc.value)) { const li = el("li", ""); li.append(el("strong", "", f.libelle + " : " + f.total), document.createTextNode(" — " + f.aide)); ul.append(li); }
       colB.append(ul, el("p", "ie-source", "Source : BODACC / DILA, annonces publiées depuis le " + formatDateFr(depuis) + " (" + JOURS + " jours)."));
     } else colB.append(el("p", "", "Le BODACC est momentanément inaccessible."));
 

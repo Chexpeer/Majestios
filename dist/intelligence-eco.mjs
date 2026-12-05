@@ -4,11 +4,11 @@ export const JOURS = 90;
 export const LIGNES_VISITEUR = 3;
 export const LIGNES_MEMBRE = 10;
 export const FAMILLES = Object.freeze([
-  ["Créations d’entreprises", ["Créations", "Immatriculations"]],
-  ["Ventes et cessions", ["Ventes et cessions"]],
-  ["Modifications", ["Modifications diverses"]],
-  ["Procédures collectives", ["Procédures collectives", "Procédures de conciliation", "Procédures de rétablissement professionnel"]],
-  ["Radiations", ["Radiations"]]
+  ["Créations d’entreprises", ["Créations", "Immatriculations"], "nouvelles sociétés : des clients ou partenaires à contacter en premier"],
+  ["Ventes et cessions", ["Ventes et cessions"], "entreprises qui changent de propriétaire : un nouveau décideur à rencontrer"],
+  ["Modifications", ["Modifications diverses"], "changement de dirigeant, d’adresse ou d’activité : une bonne raison de reprendre contact"],
+  ["Procédures collectives", ["Procédures collectives", "Procédures de conciliation", "Procédures de rétablissement professionnel"], "entreprises en difficulté : prudence sur les paiements, mais aussi des marchés ou des clients à reprendre"],
+  ["Radiations", ["Radiations"], "entreprises qui disparaissent : des clients à remplacer"]
 ]);
 const DEP_CODE = /^(0[1-9]|[1-8][0-9]|9[0-5]|2[AB]|97[1-6])$/;
 
@@ -31,7 +31,7 @@ export function bodaccStatsUrl(nomDepartement, depuis) {
 /** Réponse BODACC → nombre d'annonces par famille regroupée (toujours les cinq, même à zéro). */
 export function regrouperBodacc(payload) {
   const par = new Map((Array.isArray(payload?.results) ? payload.results : []).map((r) => [r.familleavis_lib, Number(r.n) || 0]));
-  return FAMILLES.map(([libelle, familles]) => ({ libelle, total: familles.reduce((s, f) => s + (par.get(f) || 0), 0) }));
+  return FAMILLES.map(([libelle, familles, aide]) => ({ libelle, aide, total: familles.reduce((s, f) => s + (par.get(f) || 0), 0) }));
 }
 
 /** Titulaires (top_awarded_winners) → lignes affichables, sans rien inventer. */
