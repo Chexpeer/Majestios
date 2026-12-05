@@ -158,6 +158,7 @@
     "pitch-sous-traitance.mjs",
     "alertes-marches.mjs",
     "veilles.mjs",
+    "bodacc-fiche.mjs",
     "veilles-ui.js",
     "marches-attribues.js",
     "marches-attribues.css",

@@ -245,6 +245,7 @@
             ? "Aucun signal BODACC ne correspond à tous les mots-clés parmi les annonces récentes récupérées. Essayez une recherche plus large."
             : "La source BODACC a répondu sans annonce pour ces critères. Modifiez la recherche ou réessayez plus tard.";
         } else {
+          const fiche = await import("./bodacc-fiche.mjs").catch(() => null);
           results.innerHTML = filtered.map((record) => {
             const company = record.commercant || "Entreprise non renseignée dans l’extrait";
             const eventType = record.familleavis_lib || record.familleavis || "Annonce commerciale";
@@ -258,6 +259,11 @@
               return [value.nature, value.famille, value.complementJugement, value.date].filter(Boolean).join(" — ");
             }).filter(Boolean).join(" ");
             const contactUrl = buildContactUrl("BODACC", identifier, params);
+            const readable = fiche ? fiche.extraitLisible(record) : "";
+            const identity = fiche ? fiche.identite(record) : { forme: "", capital: "", dirigeants: "", adresse: "" };
+            const siren = fiche ? fiche.sirenOf(record) : "";
+            const officialUrl = fiche ? fiche.ficheOfficielleUrl(siren) : "";
+            const webUrl = fiche ? fiche.rechercheWebUrl(record.commercant, record.ville) : "";
             return '<article class="opportunity-result-card bodacc-result-card">' +
               '<p class="eyebrow">SIGNAL D’ENTREPRISE · BODACC</p>' +
               '<h3>' + escapeHtml(company) + '</h3>' +
@@ -266,7 +272,13 @@
               '<p><strong>Publication :</strong> ' + escapeHtml(date) + '</p>' +
               (activity ? '<p><strong>Activité déclarée :</strong> ' + escapeHtml(activity.slice(0, 400)) + '</p>' : '') +
               (identifier ? '<p><strong>Référence :</strong> ' + escapeHtml(identifier) + '</p>' : '') +
-              (details ? '<p><strong>Extrait publié :</strong> ' + escapeHtml(details.slice(0, 500)) + '</p>' : '') +
+              ((readable || details) ? '<p><strong>Ce que dit l’annonce :</strong> ' + escapeHtml((readable || details).slice(0, 500)) + '</p>' : '') +
+              (identity.forme ? '<p><strong>Forme juridique :</strong> ' + escapeHtml(identity.forme) + (identity.capital ? ' · capital ' + escapeHtml(identity.capital) : '') + '</p>' : '') +
+              (identity.dirigeants ? '<p><strong>Dirigeant(s) :</strong> ' + escapeHtml(identity.dirigeants.slice(0, 300)) + '</p>' : '') +
+              (identity.adresse ? '<p><strong>Adresse :</strong> ' + escapeHtml(identity.adresse) + '</p>' : '') +
+              ((officialUrl || webUrl) ? '<p class="bodacc-liens">' +
+                (officialUrl ? '<a href="' + escapeHtml(officialUrl) + '" target="_blank" rel="noopener noreferrer">Fiche officielle de l’entreprise ↗</a>' : '') +
+                (webUrl ? '<a href="' + escapeHtml(webUrl) + '" target="_blank" rel="noopener noreferrer">Trouver le site ou le téléphone ↗</a>' : '') + '</p>' : '') +
 
               '<a class="button-primary button-compact opportunity-contact-link" href="' + escapeHtml(contactUrl) + '">Demander un accompagnement →</a>' +
               '</article>';
