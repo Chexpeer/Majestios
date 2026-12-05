@@ -48,6 +48,8 @@ export function brancher(container) {
     const lignes = lignesCoordonnees(r.coordonnees);
     if (!lignes.length) { zone.textContent = MESSAGES.RIEN; return; }
     btn.hidden = true;
+    if (r.coordonnees.telephone) zone.dataset.telephone = r.coordonnees.telephone;
+    if (r.coordonnees.site_web) zone.dataset.site = r.coordonnees.site_web;
     for (const l of lignes) {
       const p = document.createElement("p");
       const b = document.createElement("strong"); b.textContent = l.label + " : ";
