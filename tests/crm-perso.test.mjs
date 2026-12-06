@@ -20,7 +20,7 @@ test("tri : retard, aujourd'hui, à venir, sans date", () => {
   assert.deepEqual(r.map((x) => x.nom), ["A", "B", "C", "D"]);
 });
 test("statuts et messages", () => {
-  assert.equal(STATUTS.length, 7); assert.equal(statutLibelle("rdv"), "Rendez-vous"); assert.equal(statutLibelle("envoyer_mail"), "Envoyer un mail"); assert.equal(statutLibelle("en_discussion"), "En discussion"); assert.equal(statutLibelle("?"), "À contacter");
+  assert.equal(STATUTS.length, 8); assert.equal(statutLibelle("regle"), "Réglé"); assert.equal(statutLibelle("rdv"), "Rendez-vous"); assert.equal(statutLibelle("envoyer_mail"), "Envoyer un mail"); assert.equal(statutLibelle("en_discussion"), "En discussion"); assert.equal(statutLibelle("?"), "À contacter");
   assert.match(messageErreurCrm({ message: "client_crm_limit_reached" }), /200/);
   assert.match(messageErreurCrm({ code: "23505" }), /déjà/);
 });
@@ -38,7 +38,7 @@ test("filtrerEntreprises : statut et texte", () => {
   assert.equal(filtrerEntreprises(echantillon, { statut: "perdu" }).length, 0);
 });
 test("compterParStatut : toutes les clés", () => {
-  assert.deepEqual(compterParStatut(echantillon), { a_contacter: 1, envoyer_mail: 0, contacte: 0, rdv: 0, en_discussion: 0, gagne: 1, perdu: 0 });
+  assert.deepEqual(compterParStatut(echantillon), { a_contacter: 1, envoyer_mail: 0, contacte: 0, rdv: 0, en_discussion: 0, gagne: 1, regle: 0, perdu: 0 });
 });
 test("exporterCsv : en-tête, échappement et protection contre les formules", () => {
   const csv = exporterCsv([{ nom: '=CMD("x")', siren: "123456789", commune: 'Saint "Jo"', statut: "contacte", note: "a\nb" }]);
@@ -91,4 +91,7 @@ test("liens Google Agenda : rendez-vous et relance", () => {
   const j = new URL(lienGoogleAgendaJour({ titre: "Relancer Alpha", jour: "2026-12-31" }));
   assert.equal(j.searchParams.get("dates"), "20261231/20270101");
   assert.equal(lienGoogleAgendaJour({ jour: "" }), null);
+});
+test("statut réglé : pas d'alerte « sans nouvelles »", () => {
+  assert.equal(ancienneteFiche({ updated_at: "2026-01-01T00:00:00Z", statut: "regle" }, new Date("2026-12-06T12:00:00Z")).ancienne, false);
 });

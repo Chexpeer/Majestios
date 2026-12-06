@@ -1,7 +1,7 @@
 // CRM client (personnel) : règles pures. Le stockage est dans public.client_crm_companies (droits par membre).
 export const MAX_ENTREPRISES_CRM = 200;
 export const STATUTS = Object.freeze([
-  ["a_contacter", "À contacter"], ["envoyer_mail", "Envoyer un mail"], ["contacte", "Contacté"], ["rdv", "Rendez-vous"], ["en_discussion", "En discussion"], ["gagne", "Gagné"], ["perdu", "Perdu"]
+  ["a_contacter", "À contacter"], ["envoyer_mail", "Envoyer un mail"], ["contacte", "Contacté"], ["rdv", "Rendez-vous"], ["en_discussion", "En discussion"], ["gagne", "Gagné"], ["regle", "Réglé"], ["perdu", "Perdu"]
 ]);
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 export const statutLibelle = (s) => (STATUTS.find(([k]) => k === s) || [, "À contacter"])[1];
@@ -80,12 +80,12 @@ export function joursDepuis(iso, today = new Date()) {
   return Math.max(0, Math.floor((today.getTime() - t) / 86400000));
 }
 
-/** Texte de la dernière mise à jour d'une fiche, et indicateur « sans nouvelles » (30 jours ou plus, hors gagné/perdu). */
+/** Texte de la dernière mise à jour d'une fiche, et indicateur « sans nouvelles » (30 jours ou plus, hors gagné, réglé et perdu). */
 export function ancienneteFiche(row, today = new Date()) {
   const j = joursDepuis(row?.updated_at, today);
   if (j === null) return { texte: "", ancienne: false };
   const texte = "Dernière mise à jour : " + (j === 0 ? "aujourd’hui" : j === 1 ? "hier" : "il y a " + j + " jours");
-  return { texte, ancienne: j >= JOURS_SANS_NOUVELLES && !["gagne", "perdu"].includes(row.statut) };
+  return { texte, ancienne: j >= JOURS_SANS_NOUVELLES && !["gagne", "regle", "perdu"].includes(row.statut) };
 }
 
 export const TYPES_ECHANGE = Object.freeze([["appel", "Appel"], ["mail", "Mail"], ["rdv", "Rendez-vous"], ["note", "Note"]]);
