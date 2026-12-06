@@ -171,6 +171,8 @@
     "crm-ajout.mjs",
     "crm-import.mjs",
     "crm-perso.mjs",
+    "crm-prospection.mjs",
+    "crm-prospection-ui.mjs",
     "veilles-ui.js",
     "marches-attribues.js",
     "marches-attribues.css",

@@ -2,6 +2,7 @@
 import { sharedClient, sessionToken } from "./visiteur-limite.mjs";
 import { demanderCoordonnees, messageErreur } from "./contact-entreprise.mjs";
 import { preparerImport, TAILLE_MAX_FICHIER, choisirCorrespondance, urlRecherche, entreeApparieeDe } from "./crm-import.mjs";
+import { monterProspection } from "./crm-prospection-ui.mjs";
 import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, buildEvent, TYPES_ECHANGE, typeEchangeLibelle, lienGoogleAgenda, lienGoogleAgendaJour, ancienneteFiche, reporterRelance, relancesATraiter, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
 const host = document.querySelector("#crm-perso");
@@ -274,7 +275,8 @@ if (host) {
       rows = [...rows, ...(ajoutees || [])]; apercuImp.textContent = (ajoutees || []).length + " entreprise(s) importée(s)."; pret = []; lancer.hidden = true; fichier.value = ""; dessiner();
     });
     imp.append(fichier, apercuImp, source, lancer);
-    host.append(alerte, ajout, imp, vide, barre, compteurs, liste); dessiner();
+    const prosp = monterProspection({ client, getRows: () => rows, el, onChange: dessiner });
+    host.append(alerte, prosp, ajout, imp, vide, barre, compteurs, liste); dessiner();
   };
   rendre();
 }
