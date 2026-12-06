@@ -1,7 +1,10 @@
 // Import d'un fichier CSV dans le CRM du client : règles pures (lecture, vérification, doublons). Rien n'est deviné : une ligne sans SIREN valide est ignorée et signalée.
 import { STATUTS, buildEntry, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
-export const TAILLE_MAX_FICHIER = 1024 * 1024;
+export const TAILLE_MAX_FICHIER = 25 * 1024 * 1024;
+
+/** Un classeur Excel (.xlsx) est une archive zip : on le reconnaît à son en-tête « PK » et on demande de l'enregistrer en CSV. */
+export const estClasseur = (texte) => String(texte ?? "").startsWith("PK");
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /** Lit un texte CSV (séparateur « ; », « , » ou tabulation, guillemets, BOM) et renvoie les lignes de cellules. */
@@ -59,6 +62,7 @@ function dateDe(valeur) {
  * existants : ensemble des SIREN déjà dans le CRM du membre ; places : nombre d'entreprises encore ajoutables.
  */
 export function preparerImport(texte, { existants = new Set(), places = MAX_ENTREPRISES_CRM } = {}) {
+  if (estClasseur(texte)) return { entrees: [], ignorees: [], dejaPresentes: 0, horsLimite: 0, colonnesReconnues: [], erreur: "Ce fichier est un classeur Excel. Dans Excel : Fichier > Enregistrer sous > « CSV UTF-8 », puis importez le fichier obtenu." };
   const lignes = parseCsv(texte);
   const res = { entrees: [], ignorees: [], dejaPresentes: 0, horsLimite: 0, colonnesReconnues: [] };
   if (lignes.length < 2) { res.erreur = "Le fichier est vide ou n’a pas de ligne d’en-tête."; return res; }

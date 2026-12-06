@@ -192,7 +192,7 @@ if (host) {
     fichier.addEventListener("change", async () => {
       apercuImp.replaceChildren(); lancer.hidden = true; pret = [];
       const f = fichier.files?.[0]; if (!f) return;
-      if (f.size > TAILLE_MAX_FICHIER) { apercuImp.textContent = "Fichier trop volumineux (1 Mo au plus)."; return; }
+      if (f.size > TAILLE_MAX_FICHIER) { apercuImp.textContent = "Fichier trop volumineux (25 Mo au plus). Pour un CSV, c\u2019est très large : vérifiez que ce n\u2019est pas un autre type de fichier."; return; }
       const r = preparerImport(await f.text(), { existants: new Set(rows.map((x) => x.siren)), places: Math.max(0, MAX_ENTREPRISES_CRM - rows.length) });
       if (r.erreur) { apercuImp.textContent = r.erreur; return; }
       pret = r.entrees;

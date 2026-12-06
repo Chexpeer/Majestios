@@ -42,3 +42,7 @@ test("aller-retour : un export du CRM se réimporte, et la protection anti-formu
   const r = preparerImport(exporterCsv(rows));
   assert.equal(r.entrees[0].nom, "=Piège"); assert.equal(r.entrees[0].statut, "rdv"); assert.equal(r.entrees[0].relance_le, "2027-02-03"); assert.equal(r.entrees[0].note, "x;y");
 });
+
+test("classeur Excel reconnu avec un message clair", () => {
+  assert.match(preparerImport("PK\u0003\u0004xxxx").erreur, /Enregistrer sous/);
+});
