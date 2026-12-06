@@ -50,3 +50,5 @@ html body main#page-crm-client .crm-import-refus{color:#ffb4a8!important;margin:
 html body main#page-crm-client .crm-import-refus li{color:#ffb4a8!important}
 html body main#page-crm-client .crm-import input[type=file]{color:#fff!important;margin:6px 0}
 html body main#page-crm-client .crm-import button.button-primary{background:#f0c35f!important;color:#0b1730!important;-webkit-text-fill-color:#0b1730!important;border:0!important;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;text-shadow:none!important;margin-top:8px}
+html body main#page-crm-client .crm-import-trouves{margin:4px 0 8px;padding-left:20px}
+html body main#page-crm-client .crm-import-trouves li{color:#8fe3c8!important;font-size:14px!important;text-shadow:none!important;margin:2px 0}

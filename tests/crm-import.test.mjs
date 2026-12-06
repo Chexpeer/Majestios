@@ -55,3 +55,24 @@ test("colonnes non reconnues : les titres sont rendus et un choix manuel fonctio
   assert.equal(r2.erreur, undefined); assert.equal(r2.entrees[0].nom, "Zeta"); assert.equal(r2.entrees[0].commune, "Brest");
   assert.equal(preparerImport(csv, { colonnes: { nom: 9, siren: 1 } }).colonnesAChoisir, true);
 });
+
+import { choisirCorrespondance, entreeApparieeDe, urlRecherche } from "../crm-import.mjs";
+const rep = (siren, nom, commune, etat = "A") => ({ siren, nom_complet: nom, nom_raison_sociale: nom, etat_administratif: etat, siege: { libelle_commune: commune } });
+test("fichier sans SIREN : candidats lus à partir du nom", () => {
+  const r = preparerImport("Entreprise;Ville\nBoulangerie Dupont;Lyon\nBoulangerie Dupont;Lyon\n;Paris\n", { colonnes: { siren: -2 } });
+  assert.equal(r.sansSiren, true); assert.equal(r.entrees.length, 1); assert.equal(r.entrees[0].nom, "Boulangerie Dupont"); assert.equal(r.ignorees.length, 1); assert.equal(r.dejaPresentes, 1);
+});
+test("choisirCorrespondance : unique et sûre seulement", () => {
+  const ok = choisirCorrespondance({ nom: "Boulangerie Dupont", commune: "Lyon" }, [rep("111111111", "SARL BOULANGERIE DUPONT ET FILS", "LYON 1ER"), rep("222222222", "BOULANGERIE MARTIN", "LYON 2EME")]);
+  assert.equal(ok.siren, "111111111");
+  assert.match(choisirCorrespondance({ nom: "Boulangerie Dupont", commune: "Lyon" }, [rep("111111111", "BOULANGERIE DUPONT", "LYON 1ER"), rep("333333333", "BOULANGERIE DUPONT", "LYON 3EME")]).raison, /2 entreprises possibles/);
+  assert.match(choisirCorrespondance({ nom: "Boulangerie Dupont", commune: "Lyon" }, [rep("111111111", "BOULANGERIE DUPONT", "PARIS")]).raison, /aucune/);
+  assert.match(choisirCorrespondance({ nom: "Boulangerie Dupont", commune: "" }, [rep("111111111", "BOULANGERIE DUPONT", "PARIS", "C")]).raison, /aucune/);
+  assert.match(choisirCorrespondance({ nom: "SARL", commune: "" }, [rep("111111111", "SARL X", "A")]).raison, /trop court/);
+});
+test("entreeApparieeDe et urlRecherche", () => {
+  const e = entreeApparieeDe({ nom: "Dupont", commune: "Lyon", telephone: "04", site_web: "", statut: "contacte", relance_le: null, note: null }, "123456789");
+  assert.equal(e.siren, "123456789"); assert.equal(e.statut, "contacte");
+  assert.equal(entreeApparieeDe({ nom: "X" }, "12"), null);
+  assert.match(urlRecherche("Dupont & Fils", "Lyon"), /q=Dupont%20%26%20Fils%20Lyon$/);
+});

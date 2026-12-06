@@ -19,6 +19,8 @@ Chaque rubrique présente un **échantillon limité** (visiteur : 20 lignes, ou 
 | Appels d'offres publics | Guide en 3 points (critères, délais, pièces) et 3 accès (marchés attribués, veille, CRM) | `marches-publics.html` |
 
 Marchés attribués : 168 220 lignes du 23/05 au 23/11/2026 (`private.awarded_contracts`). Chantiers privés : 22 309 permis (`private_works_permits`), page `marches-prives.html`.
+- **Import de fichier CRM** (`crm-import.mjs`) : CSV (Excel enregistré en CSV), jusqu'à 25 Mo, séparateur détecté, aperçu avant import, choix manuel des colonnes si les titres ne sont pas reconnus. SIREN (9 chiffres) obligatoire par ligne ; les entreprises déjà présentes sont ignorées ; plafond de 200 entreprises respecté.
+- **Aide SIREN à l'import** : si le fichier n'a pas de SIREN, choisir « Mon fichier n'a pas de SIREN » ; le CRM interroge l'annuaire officiel (recherche-entreprises.api.gouv.fr, données publiques, sans DB ni clé) avec nom + ville, une requête à la fois. Une entreprise n'est retenue que si elle est unique, en activité et que tous les mots significatifs du nom correspondent ; sinon la ligne est refusée avec la raison (rien n'est deviné). Le membre voit le nom officiel et le SIREN avant de cliquer « Importer ».
 
 ## 3. Base de données (production `qxaghcifdhugfskuscoc`, essayé d'abord sur le test `qrlnnfjstoeliymxtkbk`)
 - Cache et compteurs de coordonnées dans le schéma `private` (service_role uniquement).
