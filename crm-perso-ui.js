@@ -1,6 +1,6 @@
 // Page « CRM » du client : aperçu pour les visiteurs, liste complète pour les titulaires d'un espace.
 import { sharedClient, sessionToken } from "./visiteur-limite.mjs";
-import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm } from "./crm-perso.mjs";
+import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
 const host = document.querySelector("#crm-perso");
 if (host) {
@@ -49,18 +49,27 @@ if (host) {
     host.replaceChildren(el("h2", "", "Mon CRM"));
     if (error) { host.append(el("p", "", "Votre CRM est momentanément indisponible.")); return; }
     let rows = data || [];
-    if (!rows.length) {
-      const p = el("p", "", "Votre CRM est vide. Depuis une fiche d’entreprise, cliquez sur « Ajouter à mon CRM » pour la suivre ici. ");
-      const a = el("a", "", "Ouvrir la veille des entreprises →"); a.href = "bodacc-veille-entreprises.html"; p.append(a); host.append(p); return;
-    }
+    const vide = el("p", "crm-vide", "Votre CRM est vide. Ajoutez une entreprise ci-dessous, ou depuis une fiche d’entreprise avec « Ajouter à mon CRM ». ");
+    { const a = el("a", "", "Ouvrir la veille des entreprises →"); a.href = "bodacc-veille-entreprises.html"; vide.append(a); }
     const compteurs = el("p", "crm-compteurs");
     const liste = el("div", "crm-groupes");
+    const barre = el("div", "crm-barre");
+    const recherche = el("input"); recherche.type = "search"; recherche.placeholder = "Rechercher (nom, ville, SIREN, note)"; recherche.setAttribute("aria-label", "Rechercher dans mon CRM");
+    const filtre = el("select"); filtre.setAttribute("aria-label", "Filtrer par statut");
+    const exporter = el("button", "button-secondary button-compact", "Exporter vers Excel"); exporter.type = "button";
+    barre.append(recherche, filtre, exporter);
     const dessiner = () => {
       liste.replaceChildren();
-      const tri = trierEntreprises(rows);
+      vide.hidden = rows.length > 0; barre.hidden = rows.length === 0; compteurs.hidden = rows.length === 0;
+      const courant = filtre.value || "tous";
+      const nbStatut = compterParStatut(rows);
+      filtre.replaceChildren();
+      for (const [k, l] of [["tous", "Tous les statuts (" + rows.length + ")"], ...STATUTS.map(([k, l]) => [k, l + " (" + nbStatut[k] + ")"])]) { const o = el("option", "", l); o.value = k; if (k === courant) o.selected = true; filtre.append(o); }
+      const visibles = filtrerEntreprises(rows, { statut: filtre.value, texte: recherche.value });
+      const tri = trierEntreprises(visibles);
       const nb = { retard: 0, aujourdhui: 0, avenir: 0, sans: 0 };
       for (const r of tri) nb[groupeRelance(r.relance_le)]++;
-      compteurs.textContent = rows.length + " entreprise(s) · " + ["retard", "aujourdhui", "avenir"].map((g) => nb[g] + " " + GROUPES[g].toLowerCase()).join(" · ");
+      compteurs.textContent = visibles.length + " entreprise(s) affichée(s) sur " + rows.length + " · " + ["retard", "aujourdhui", "avenir"].map((g) => nb[g] + " " + GROUPES[g].toLowerCase()).join(" · ");
       for (const g of ["retard", "aujourdhui", "avenir", "sans"]) {
         const du = tri.filter((r) => groupeRelance(r.relance_le) === g); if (!du.length) continue;
         const sec = el("section", "crm-groupe"); sec.append(el("h3", "crm-groupe-titre", GROUPES[g] + " (" + du.length + ")"));
@@ -68,7 +77,30 @@ if (host) {
         liste.append(sec);
       }
     };
-    host.append(compteurs, liste); dessiner();
+    recherche.addEventListener("input", dessiner); filtre.addEventListener("change", dessiner);
+    exporter.addEventListener("click", () => {
+      const url = URL.createObjectURL(new Blob([exporterCsv(trierEntreprises(rows))], { type: "text/csv;charset=utf-8" }));
+      const a = el("a"); a.href = url; a.download = "mon-crm-majestios.csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    // Ajout à la main : seulement ce que le membre saisit (nom, SIREN à 9 chiffres, ville), rien n'est deviné.
+    const ajout = el("details", "crm-ajout-main"); ajout.append(el("summary", "", "Ajouter une entreprise à la main"));
+    const nomIn = el("input"); nomIn.placeholder = "Nom de l’entreprise"; nomIn.maxLength = 160; nomIn.setAttribute("aria-label", "Nom de l’entreprise");
+    const sirenIn = el("input"); sirenIn.placeholder = "SIREN (9 chiffres)"; sirenIn.inputMode = "numeric"; sirenIn.maxLength = 11; sirenIn.setAttribute("aria-label", "SIREN");
+    const communeIn = el("input"); communeIn.placeholder = "Ville (facultatif)"; communeIn.maxLength = 80; communeIn.setAttribute("aria-label", "Ville");
+    const ok = el("button", "button-primary", "Ajouter"); ok.type = "button";
+    const retour = el("span", "crm-etat", ""); retour.setAttribute("role", "status");
+    ok.addEventListener("click", async () => {
+      const entry = buildEntry({ siren: sirenIn.value, nom: nomIn.value, commune: communeIn.value });
+      if (!entry) { retour.textContent = "Indiquez le nom et un SIREN de 9 chiffres (il figure sur les documents de l’entreprise)."; return; }
+      if (rows.length >= MAX_ENTREPRISES_CRM) { retour.textContent = messageErreurCrm({ message: "client_crm_limit_reached" }); return; }
+      ok.disabled = true; retour.textContent = "Ajout en cours…";
+      const { data: ligne, error } = await client.from("client_crm_companies").insert(entry).select("id,siren,nom,commune,telephone,site_web,statut,relance_le,note").single();
+      ok.disabled = false;
+      if (error) { retour.textContent = messageErreurCrm(error); return; }
+      rows = [...rows, ligne]; nomIn.value = sirenIn.value = communeIn.value = ""; retour.textContent = "Ajoutée à votre CRM."; dessiner();
+    });
+    const champs = el("div", "crm-champs"); champs.append(nomIn, sirenIn, communeIn, ok, retour); ajout.append(champs);
+    host.append(ajout, vide, barre, compteurs, liste); dessiner();
   };
   rendre();
 }

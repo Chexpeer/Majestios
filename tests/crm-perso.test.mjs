@@ -24,3 +24,27 @@ test("statuts et messages", () => {
   assert.match(messageErreurCrm({ message: "client_crm_limit_reached" }), /200/);
   assert.match(messageErreurCrm({ code: "23505" }), /déjà/);
 });
+
+import { filtrerEntreprises, compterParStatut, exporterCsv } from "../crm-perso.mjs";
+const echantillon = [
+  { nom: "Alpha Bâtiment", commune: "Lyon", siren: "123456789", statut: "a_contacter", note: "rappeler en mars" },
+  { nom: "Beta", commune: "Paris", siren: "987654321", statut: "gagne", note: null }
+];
+test("filtrerEntreprises : statut et texte", () => {
+  assert.equal(filtrerEntreprises(echantillon).length, 2);
+  assert.equal(filtrerEntreprises(echantillon, { statut: "gagne" })[0].nom, "Beta");
+  assert.equal(filtrerEntreprises(echantillon, { texte: "LYON" })[0].nom, "Alpha Bâtiment");
+  assert.equal(filtrerEntreprises(echantillon, { texte: "mars" }).length, 1);
+  assert.equal(filtrerEntreprises(echantillon, { statut: "perdu" }).length, 0);
+});
+test("compterParStatut : toutes les clés", () => {
+  assert.deepEqual(compterParStatut(echantillon), { a_contacter: 1, contacte: 0, en_discussion: 0, gagne: 1, perdu: 0 });
+});
+test("exporterCsv : en-tête, échappement et protection contre les formules", () => {
+  const csv = exporterCsv([{ nom: '=CMD("x")', siren: "123456789", commune: 'Saint "Jo"', statut: "contacte", note: "a\nb" }]);
+  assert.ok(csv.startsWith("﻿\"Entreprise\";\"SIREN\""));
+  assert.ok(csv.includes("\"'=CMD(\"\"x\"\")\""));
+  assert.ok(csv.includes("\"Saint \"\"Jo\"\"\""));
+  assert.ok(csv.includes("\"Contacté\""));
+  assert.ok(csv.includes("\"a b\""));
+});

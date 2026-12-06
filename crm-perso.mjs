@@ -31,3 +31,30 @@ export function trierEntreprises(list, today = new Date()) {
 export const messageErreurCrm = (error) => (String(error?.message || "").includes("client_crm_limit_reached")
   ? "Votre CRM contient déjà " + MAX_ENTREPRISES_CRM + " entreprises : supprimez-en une pour en ajouter."
   : String(error?.code) === "23505" ? "Cette entreprise est déjà dans votre CRM." : "Action momentanément indisponible. Réessayez.");
+
+/** Filtre par statut (« tous » ou une clé de STATUTS) et par texte (nom, commune, SIREN, note). */
+export function filtrerEntreprises(list, { statut = "tous", texte = "" } = {}) {
+  const t = String(texte).trim().toLowerCase();
+  return list.filter((r) => (statut === "tous" || r.statut === statut)
+    && (!t || [r.nom, r.commune, r.siren, r.note].some((v) => String(v ?? "").toLowerCase().includes(t))));
+}
+
+/** Nombre d'entreprises par statut (toutes les clés présentes, même à zéro). */
+export function compterParStatut(list) {
+  const nb = Object.fromEntries(STATUTS.map(([k]) => [k, 0]));
+  for (const r of list) if (r.statut in nb) nb[r.statut]++;
+  return nb;
+}
+
+const cellule = (v) => {
+  let s = String(v ?? "").replace(/[\r\n]+/g, " ");
+  if (/^[=+\-@\t]/.test(s)) s = "'" + s; // un tableur ne doit jamais lire une formule
+  return '"' + s.replace(/"/g, '""') + '"';
+};
+
+/** Export CSV (séparateur « ; », ouvert directement par Excel en français). */
+export function exporterCsv(list) {
+  const tete = ["Entreprise", "SIREN", "Commune", "Téléphone", "Site web", "Statut", "Relance", "Note"];
+  const lignes = list.map((r) => [r.nom, r.siren, r.commune, r.telephone, r.site_web, statutLibelle(r.statut), r.relance_le, r.note].map(cellule).join(";"));
+  return "﻿" + [tete.map(cellule).join(";"), ...lignes].join("\r\n") + "\r\n";
+}
