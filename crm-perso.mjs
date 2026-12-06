@@ -58,3 +58,14 @@ export function exporterCsv(list) {
   const lignes = list.map((r) => [r.nom, r.siren, r.commune, r.telephone, r.site_web, statutLibelle(r.statut), r.relance_le, r.note].map(cellule).join(";"));
   return "﻿" + [tete.map(cellule).join(";"), ...lignes].join("\r\n") + "\r\n";
 }
+
+/** Nouvelle date de relance : aujourd'hui + n jours (date locale, format AAAA-MM-JJ). */
+export function reporterRelance(jours = 7, today = new Date()) {
+  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + Math.max(1, Math.floor(Number.isFinite(Number(jours)) ? Number(jours) : 7)));
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+/** Relances à traiter : en retard ou prévues aujourd'hui. */
+export function relancesATraiter(list, today = new Date()) {
+  return list.filter((r) => ["retard", "aujourdhui"].includes(groupeRelance(r.relance_le, today)));
+}

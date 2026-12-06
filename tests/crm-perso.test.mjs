@@ -48,3 +48,15 @@ test("exporterCsv : en-tête, échappement et protection contre les formules", (
   assert.ok(csv.includes("\"Contacté\""));
   assert.ok(csv.includes("\"a b\""));
 });
+
+import { reporterRelance, relancesATraiter } from "../crm-perso.mjs";
+test("reporterRelance : +7 jours, passage de mois et d'année", () => {
+  assert.equal(reporterRelance(7, new Date(2026, 11, 6)), "2026-12-13");
+  assert.equal(reporterRelance(7, new Date(2026, 11, 28)), "2027-01-04");
+  assert.equal(reporterRelance(0, new Date(2026, 0, 1)), "2026-01-02");
+});
+test("relancesATraiter : retard et aujourd'hui seulement", () => {
+  const t = new Date(2026, 11, 6, 12);
+  const l = [{ relance_le: "2026-12-01" }, { relance_le: "2026-12-06" }, { relance_le: "2026-12-20" }, { relance_le: null }];
+  assert.equal(relancesATraiter(l, t).length, 2);
+});
