@@ -1,0 +1,13 @@
+/* Appels d’offres publics (06/12/2026) : lisible sur photo, couleurs de la charte. */
+html body main#page-ao-publics .ao-bloc{background:rgba(7,18,37,.84)!important;border:1px solid rgba(240,195,95,.45)!important;border-radius:16px!important;padding:18px 20px!important;margin:0 0 18px!important;color:#fff!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
+html body main#page-ao-publics .ao-bloc :is(h2,h3,p,li){text-shadow:none!important;color:#fff!important}
+html body main#page-ao-publics .ao-bloc>h2{color:#ffd166!important;font-size:22px!important;margin:0 0 10px!important}
+html body main#page-ao-publics .ao-etapes{margin:0 0 14px;padding-left:22px}
+html body main#page-ao-publics .ao-etapes li{margin:3px 0}
+html body main#page-ao-publics .ao-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px 0}
+html body main#page-ao-publics a.ao-carte{display:block;background:linear-gradient(160deg,rgba(14,32,62,.95),rgba(7,18,37,.95))!important;border:1px solid rgba(143,227,200,.35)!important;border-left:5px solid #f0c35f!important;border-radius:14px!important;padding:14px 16px!important;text-decoration:none!important}
+html body main#page-ao-publics a.ao-carte:hover{border-color:#ffd166!important}
+html body main#page-ao-publics a.ao-carte h3{color:#8fe3c8!important;font-size:17px!important;margin:0 0 6px!important}
+html body main#page-ao-publics a.ao-carte p{font-size:14px!important;margin:0!important}
+html body main#page-ao-publics .ao-note{font-size:14px!important;margin:6px 0 0!important}
+html body main#page-ao-publics .ao-note a{color:#ffd166!important;font-weight:700!important;text-decoration:underline!important}

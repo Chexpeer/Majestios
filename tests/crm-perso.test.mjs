@@ -20,7 +20,7 @@ test("tri : retard, aujourd'hui, à venir, sans date", () => {
   assert.deepEqual(r.map((x) => x.nom), ["A", "B", "C", "D"]);
 });
 test("statuts et messages", () => {
-  assert.equal(STATUTS.length, 5); assert.equal(statutLibelle("en_discussion"), "En discussion"); assert.equal(statutLibelle("?"), "À contacter");
+  assert.equal(STATUTS.length, 6); assert.equal(statutLibelle("envoyer_mail"), "Envoyer un mail"); assert.equal(statutLibelle("en_discussion"), "En discussion"); assert.equal(statutLibelle("?"), "À contacter");
   assert.match(messageErreurCrm({ message: "client_crm_limit_reached" }), /200/);
   assert.match(messageErreurCrm({ code: "23505" }), /déjà/);
 });
@@ -38,7 +38,7 @@ test("filtrerEntreprises : statut et texte", () => {
   assert.equal(filtrerEntreprises(echantillon, { statut: "perdu" }).length, 0);
 });
 test("compterParStatut : toutes les clés", () => {
-  assert.deepEqual(compterParStatut(echantillon), { a_contacter: 1, contacte: 0, en_discussion: 0, gagne: 1, perdu: 0 });
+  assert.deepEqual(compterParStatut(echantillon), { a_contacter: 1, envoyer_mail: 0, contacte: 0, en_discussion: 0, gagne: 1, perdu: 0 });
 });
 test("exporterCsv : en-tête, échappement et protection contre les formules", () => {
   const csv = exporterCsv([{ nom: '=CMD("x")', siren: "123456789", commune: 'Saint "Jo"', statut: "contacte", note: "a\nb" }]);
