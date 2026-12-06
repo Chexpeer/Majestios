@@ -69,3 +69,20 @@ export function reporterRelance(jours = 7, today = new Date()) {
 export function relancesATraiter(list, today = new Date()) {
   return list.filter((r) => ["retard", "aujourdhui"].includes(groupeRelance(r.relance_le, today)));
 }
+
+export const JOURS_SANS_NOUVELLES = 30;
+
+/** Nombre de jours entiers depuis une date ISO ; null si la date est absente ou illisible. */
+export function joursDepuis(iso, today = new Date()) {
+  const t = Date.parse(iso || "");
+  if (!Number.isFinite(t)) return null;
+  return Math.max(0, Math.floor((today.getTime() - t) / 86400000));
+}
+
+/** Texte de la dernière mise à jour d'une fiche, et indicateur « sans nouvelles » (30 jours ou plus, hors gagné/perdu). */
+export function ancienneteFiche(row, today = new Date()) {
+  const j = joursDepuis(row?.updated_at, today);
+  if (j === null) return { texte: "", ancienne: false };
+  const texte = "Dernière mise à jour : " + (j === 0 ? "aujourd’hui" : j === 1 ? "hier" : "il y a " + j + " jours");
+  return { texte, ancienne: j >= JOURS_SANS_NOUVELLES && !["gagne", "perdu"].includes(row.statut) };
+}
