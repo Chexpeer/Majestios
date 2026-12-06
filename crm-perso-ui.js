@@ -40,6 +40,13 @@ if (host) {
       cherche.hidden = true; trouve.textContent = "Enregistré dans votre CRM : " + [tel && "téléphone " + tel, site && "site web"].filter(Boolean).join(", ") + ". À vérifier avant tout contact.";
       if (tel) lignes.prepend(document.createTextNode("Téléphone : " + tel + " "));
     });
+    const resp = el("input", "crm-responsable"); resp.maxLength = 120; resp.placeholder = "Nom du responsable"; resp.value = row.responsable || ""; resp.setAttribute("aria-label", "Nom du responsable de " + row.nom);
+    resp.addEventListener("blur", async () => {
+      const v = resp.value.trim().slice(0, 120) || null; if (v === (row.responsable || null)) return;
+      etat.textContent = "Enregistrement…";
+      const { error } = await client.from("client_crm_companies").update({ responsable: v }).eq("id", row.id);
+      etat.textContent = error ? messageErreurCrm(error) : "Enregistré"; if (!error) { row.responsable = v; row.updated_at = new Date().toISOString(); majAge(); }
+    });
     const form = el("div", "crm-champs");
     const sel = el("select"); sel.setAttribute("aria-label", "Statut de " + row.nom);
     for (const [k, l] of STATUTS) { const o = el("option", "", l); o.value = k; if (k === row.statut) o.selected = true; sel.append(o); }
@@ -64,7 +71,7 @@ if (host) {
     const agenda = el("a", "crm-agenda", "Ajouter la relance à Google Agenda ↗"); agenda.target = "_blank"; agenda.rel = "noopener noreferrer";
     const majAgenda = () => { const l = lienGoogleAgendaJour({ titre: "Relancer " + row.nom, jour: date.value, details: "CRM MajestiOS · SIREN " + row.siren + (row.telephone ? " · Tél. " + row.telephone : "") }); agenda.hidden = !l; if (l) agenda.href = l; };
     date.addEventListener("change", majAgenda); majAgenda();
-    form.append(sel, date, note, report, sup, etat);
+    form.append(resp, sel, date, note, report, sup, etat);
 
     // Historique des échanges : chargé à l'ouverture, ajout et suppression par le membre.
     const histo = el("details", "crm-histo"); histo.append(el("summary", "", "Historique des échanges"));
@@ -123,7 +130,7 @@ if (host) {
     if (!token) { apercu(); return; }
     const client = await sharedClient();
     if (!client) { apercu(); return; }
-    const { data, error } = await client.from("client_crm_companies").select("id,siren,nom,commune,telephone,site_web,statut,relance_le,note,updated_at");
+    const { data, error } = await client.from("client_crm_companies").select("id,siren,nom,commune,responsable,telephone,site_web,statut,relance_le,note,updated_at");
     host.replaceChildren(el("h2", "", "Mon CRM"));
     if (error) { host.append(el("p", "", "Votre CRM est momentanément indisponible.")); return; }
     let rows = data || [];
@@ -169,19 +176,20 @@ if (host) {
     const nomIn = el("input"); nomIn.placeholder = "Nom de l’entreprise"; nomIn.maxLength = 160; nomIn.setAttribute("aria-label", "Nom de l’entreprise");
     const sirenIn = el("input"); sirenIn.placeholder = "SIREN (9 chiffres)"; sirenIn.inputMode = "numeric"; sirenIn.maxLength = 11; sirenIn.setAttribute("aria-label", "SIREN");
     const communeIn = el("input"); communeIn.placeholder = "Ville (facultatif)"; communeIn.maxLength = 80; communeIn.setAttribute("aria-label", "Ville");
+    const respIn = el("input"); respIn.placeholder = "Responsable (facultatif)"; respIn.maxLength = 120; respIn.setAttribute("aria-label", "Nom du responsable");
     const ok = el("button", "button-primary", "Ajouter"); ok.type = "button";
     const retour = el("span", "crm-etat", ""); retour.setAttribute("role", "status");
     ok.addEventListener("click", async () => {
-      const entry = buildEntry({ siren: sirenIn.value, nom: nomIn.value, commune: communeIn.value });
+      const entry = buildEntry({ siren: sirenIn.value, nom: nomIn.value, commune: communeIn.value, responsable: respIn.value });
       if (!entry) { retour.textContent = "Indiquez le nom et un SIREN de 9 chiffres (il figure sur les documents de l’entreprise)."; return; }
       if (rows.length >= MAX_ENTREPRISES_CRM) { retour.textContent = messageErreurCrm({ message: "client_crm_limit_reached" }); return; }
       ok.disabled = true; retour.textContent = "Ajout en cours…";
-      const { data: ligne, error } = await client.from("client_crm_companies").insert(entry).select("id,siren,nom,commune,telephone,site_web,statut,relance_le,note,updated_at").single();
+      const { data: ligne, error } = await client.from("client_crm_companies").insert(entry).select("id,siren,nom,commune,responsable,telephone,site_web,statut,relance_le,note,updated_at").single();
       ok.disabled = false;
       if (error) { retour.textContent = messageErreurCrm(error); return; }
-      rows = [...rows, ligne]; nomIn.value = sirenIn.value = communeIn.value = ""; retour.textContent = "Ajoutée à votre CRM."; dessiner();
+      rows = [...rows, ligne]; nomIn.value = sirenIn.value = communeIn.value = respIn.value = ""; retour.textContent = "Ajoutée à votre CRM."; dessiner();
     });
-    const champs = el("div", "crm-champs"); champs.append(nomIn, sirenIn, communeIn, ok, retour); ajout.append(champs);
+    const champs = el("div", "crm-champs"); champs.append(nomIn, sirenIn, communeIn, respIn, ok, retour); ajout.append(champs);
     // Import d'un fichier CSV : aperçu d'abord, enregistrement seulement après clic.
     const imp = el("details", "crm-ajout-main crm-import"); imp.append(el("summary", "", "Importer un fichier (CSV, Excel enregistré en CSV)"));
     imp.append(el("p", "crm-import-aide", "Première ligne : les titres de colonnes. Obligatoires : « Entreprise » et « SIREN » (9 chiffres). Facultatives : Ville, Téléphone, Site web, Statut, Relance (JJ/MM/AAAA), Note. Le fichier produit par « Exporter vers Excel » se réimporte tel quel. Les entreprises déjà présentes sont ignorées."));
@@ -260,7 +268,7 @@ if (host) {
     lancer.addEventListener("click", async () => {
       if (!pret.length) return;
       lancer.disabled = true; apercuImp.textContent = "Import en cours…";
-      const { data: ajoutees, error } = await client.from("client_crm_companies").insert(pret).select("id,siren,nom,commune,telephone,site_web,statut,relance_le,note,updated_at");
+      const { data: ajoutees, error } = await client.from("client_crm_companies").insert(pret).select("id,siren,nom,commune,responsable,telephone,site_web,statut,relance_le,note,updated_at");
       lancer.disabled = false;
       if (error) { apercuImp.textContent = messageErreurCrm(error) + " Rien n’a été importé."; return; }
       rows = [...rows, ...(ajoutees || [])]; apercuImp.textContent = (ajoutees || []).length + " entreprise(s) importée(s)."; pret = []; lancer.hidden = true; fichier.value = ""; dessiner();

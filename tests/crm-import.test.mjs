@@ -14,7 +14,7 @@ test("preparerImport : lignes valides, statuts et dates en français", () => {
   const csv = "Entreprise;SIREN;Ville;Téléphone;Statut;Relance;Note\nAlpha;123 456 789;Lyon;04 78 00 00 00;Contacté;15/01/2027;rappeler\nBeta;987654321;;;;;\n";
   const r = preparerImport(csv);
   assert.equal(r.entrees.length, 2);
-  assert.deepEqual(r.entrees[0], { siren: "123456789", nom: "Alpha", commune: "Lyon", telephone: "04 78 00 00 00", site_web: null, statut: "contacte", relance_le: "2027-01-15", note: "rappeler" });
+  assert.deepEqual(r.entrees[0], { siren: "123456789", nom: "Alpha", commune: "Lyon", telephone: "04 78 00 00 00", site_web: null, responsable: null, statut: "contacte", relance_le: "2027-01-15", note: "rappeler" });
   assert.equal(r.entrees[1].statut, "a_contacter");
 });
 
@@ -75,4 +75,8 @@ test("entreeApparieeDe et urlRecherche", () => {
   assert.equal(e.siren, "123456789"); assert.equal(e.statut, "contacte");
   assert.equal(entreeApparieeDe({ nom: "X" }, "12"), null);
   assert.match(urlRecherche("Dupont & Fils", "Lyon"), /q=Dupont%20%26%20Fils%20Lyon$/);
+});
+test("import : colonne Responsable reconnue", () => {
+  const r = preparerImport("Entreprise;SIREN;Responsable\nDupont;123456789;Paul Martin\n");
+  assert.equal(r.entrees[0].responsable, "Paul Martin");
 });
