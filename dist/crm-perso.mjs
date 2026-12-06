@@ -1,10 +1,13 @@
 // CRM client (personnel) : règles pures. Le stockage est dans public.client_crm_companies (droits par membre).
 export const MAX_ENTREPRISES_CRM = 2000;
 export const STATUTS = Object.freeze([
-  ["a_contacter", "À contacter"], ["envoyer_mail", "Envoyer un mail"], ["contacte", "Contacté"], ["rdv", "Rendez-vous"], ["en_discussion", "En discussion"], ["gagne", "Gagné"], ["regle", "Réglé"], ["perdu", "Perdu"]
+  ["a_contacter", "À contacter"], ["contacte", "Contacté"], ["rdv", "Rendez-vous"], ["en_discussion", "En discussion"], ["gagne", "Gagné"], ["perdu", "Perdu"]
 ]);
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-export const statutLibelle = (s) => (STATUTS.find(([k]) => k === s) || [, "À contacter"])[1];
+/** Anciens statuts retirés pour simplifier : ils sont rangés dans le statut le plus proche (sans toucher à la base). */
+export const STATUTS_ANCIENS = Object.freeze({ envoyer_mail: "contacte", regle: "gagne" });
+export const normaliserStatut = (s) => STATUTS_ANCIENS[s] || s;
+export const statutLibelle = (s) => (STATUTS.find(([k]) => k === normaliserStatut(s)) || [, "À contacter"])[1];
 
 /** Ligne à enregistrer depuis une fiche BODACC (et son téléphone s'il a déjà été trouvé) ; null si le SIREN ou le nom manque. */
 export function buildEntry({ siren, nom, commune, telephone, site_web, responsable } = {}) {
@@ -36,14 +39,14 @@ export const messageErreurCrm = (error) => (String(error?.message || "").include
 /** Filtre par statut (« tous » ou une clé de STATUTS) et par texte (nom, commune, SIREN, note). */
 export function filtrerEntreprises(list, { statut = "tous", texte = "" } = {}) {
   const t = String(texte).trim().toLowerCase();
-  return list.filter((r) => (statut === "tous" || r.statut === statut)
+  return list.filter((r) => (statut === "tous" || normaliserStatut(r.statut) === statut)
     && (!t || [r.nom, r.commune, r.siren, r.note, r.responsable].some((v) => String(v ?? "").toLowerCase().includes(t))));
 }
 
 /** Nombre d'entreprises par statut (toutes les clés présentes, même à zéro). */
 export function compterParStatut(list) {
   const nb = Object.fromEntries(STATUTS.map(([k]) => [k, 0]));
-  for (const r of list) if (r.statut in nb) nb[r.statut]++;
+  for (const r of list) { const k = normaliserStatut(r.statut); if (k in nb) nb[k]++; }
   return nb;
 }
 

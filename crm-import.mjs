@@ -1,5 +1,5 @@
 // Import d'un fichier CSV dans le CRM du client : règles pures (lecture, vérification, doublons). Rien n'est deviné : une ligne sans SIREN valide est ignorée et signalée.
-import { STATUTS, buildEntry, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
+import { STATUTS, STATUTS_ANCIENS, buildEntry, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
 export const TAILLE_MAX_FICHIER = 25 * 1024 * 1024;
 
@@ -43,7 +43,9 @@ function statutDe(valeur) {
   const n = norm(valeur);
   if (!n) return "a_contacter";
   const trouve = STATUTS.find(([k, l]) => norm(k) === n || norm(l) === n);
-  return trouve ? trouve[0] : null;
+  if (trouve) return trouve[0];
+  const ancienne = { "envoyer un mail": "envoyer_mail", "envoyer mail": "envoyer_mail", "envoyer_mail": "envoyer_mail", regle: "regle" }[n];
+  return ancienne ? STATUTS_ANCIENS[ancienne] : null;
 }
 
 function dateDe(valeur) {

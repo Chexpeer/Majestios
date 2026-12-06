@@ -80,3 +80,7 @@ test("import : colonne Responsable reconnue", () => {
   const r = preparerImport("Entreprise;SIREN;Responsable\nDupont;123456789;Paul Martin\n");
   assert.equal(r.entrees[0].responsable, "Paul Martin");
 });
+test("import : anciens statuts rangés dans le plus proche", () => {
+  const r = preparerImport("Entreprise;SIREN;Statut\nA;123456789;Envoyer un mail\nB;987654321;Réglé\n");
+  assert.deepEqual(r.entrees.map((e) => e.statut), ["contacte", "gagne"]);
+});
