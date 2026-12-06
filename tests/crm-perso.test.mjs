@@ -38,7 +38,7 @@ test("filtrerEntreprises : statut et texte", () => {
   assert.equal(filtrerEntreprises(echantillon, { statut: "perdu" }).length, 0);
 });
 test("compterParStatut : toutes les clés", () => {
-  assert.deepEqual(compterParStatut(echantillon), { a_contacter: 1, contacte: 0, en_discussion: 0, gagne: 1, perdu: 0 });
+  assert.deepEqual(compterParStatut(echantillon), { a_contacter: 1, envoyer_mail: 0, contacte: 0, en_discussion: 0, gagne: 1, perdu: 0 });
 });
 test("exporterCsv : en-tête, échappement et protection contre les formules", () => {
   const csv = exporterCsv([{ nom: '=CMD("x")', siren: "123456789", commune: 'Saint "Jo"', statut: "contacte", note: "a\nb" }]);

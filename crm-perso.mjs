@@ -1,7 +1,7 @@
 // CRM client (personnel) : règles pures. Le stockage est dans public.client_crm_companies (droits par membre).
 export const MAX_ENTREPRISES_CRM = 200;
 export const STATUTS = Object.freeze([
-  ["a_contacter", "À contacter"], ["contacte", "Contacté"], ["en_discussion", "En discussion"], ["gagne", "Gagné"], ["perdu", "Perdu"]
+  ["a_contacter", "À contacter"], ["envoyer_mail", "Envoyer un mail"], ["contacte", "Contacté"], ["en_discussion", "En discussion"], ["gagne", "Gagné"], ["perdu", "Perdu"]
 ]);
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 export const statutLibelle = (s) => (STATUTS.find(([k]) => k === s) || [, "À contacter"])[1];
