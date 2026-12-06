@@ -1,6 +1,7 @@
 // Page « CRM » du client : aperçu pour les visiteurs, liste complète pour les titulaires d'un espace.
 import { sharedClient, sessionToken } from "./visiteur-limite.mjs";
 import { demanderCoordonnees, messageErreur } from "./contact-entreprise.mjs";
+import { preparerImport, TAILLE_MAX_FICHIER, choisirCorrespondance, urlRecherche, entreeApparieeDe } from "./crm-import.mjs";
 import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, buildEvent, TYPES_ECHANGE, typeEchangeLibelle, lienGoogleAgenda, lienGoogleAgendaJour, ancienneteFiche, reporterRelance, relancesATraiter, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
 const host = document.querySelector("#crm-perso");
@@ -181,7 +182,91 @@ if (host) {
       rows = [...rows, ligne]; nomIn.value = sirenIn.value = communeIn.value = ""; retour.textContent = "Ajoutée à votre CRM."; dessiner();
     });
     const champs = el("div", "crm-champs"); champs.append(nomIn, sirenIn, communeIn, ok, retour); ajout.append(champs);
-    host.append(alerte, ajout, vide, barre, compteurs, liste); dessiner();
+    // Import d'un fichier CSV : aperçu d'abord, enregistrement seulement après clic.
+    const imp = el("details", "crm-ajout-main crm-import"); imp.append(el("summary", "", "Importer un fichier (CSV, Excel enregistré en CSV)"));
+    imp.append(el("p", "crm-import-aide", "Première ligne : les titres de colonnes. Obligatoires : « Entreprise » et « SIREN » (9 chiffres). Facultatives : Ville, Téléphone, Site web, Statut, Relance (JJ/MM/AAAA), Note. Le fichier produit par « Exporter vers Excel » se réimporte tel quel. Les entreprises déjà présentes sont ignorées."));
+    const fichier = el("input"); fichier.type = "file"; fichier.accept = ".csv,.txt,text/csv"; fichier.setAttribute("aria-label", "Choisir un fichier CSV");
+    const apercuImp = el("div", "crm-import-apercu"); apercuImp.setAttribute("role", "status");
+    const lancer = el("button", "button-primary", "Importer"); lancer.type = "button"; lancer.hidden = true;
+    let pret = [], texteFichier = "", choix = {};
+    let jeton = 0;
+    const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    // Fichier sans SIREN : recherche dans l'annuaire officiel (une requête à la fois), correspondance unique et sûre seulement.
+    const chercherSirens = async (r) => {
+      const mon = ++jeton, total = r.entrees.length, trouves = [], refus = [], vus = new Set(rows.map((x) => x.siren));
+      let deja = r.dejaPresentes;
+      for (let i = 0; i < total; i++) {
+        if (mon !== jeton) return;
+        apercuImp.textContent = "Recherche des SIREN dans l’annuaire officiel : " + i + " / " + total + "…";
+        const c = r.entrees[i];
+        try {
+          let rep = await fetch(urlRecherche(c.nom, c.commune), { headers: { Accept: "application/json" } });
+          if (rep.status === 429) { await attendre(1500); rep = await fetch(urlRecherche(c.nom, c.commune), { headers: { Accept: "application/json" } }); }
+          if (!rep.ok) throw new Error("HTTP " + rep.status);
+          const m = choisirCorrespondance(c, (await rep.json()).results);
+          if (!m.siren) refus.push({ ligne: c.ligne, nom: c.nom, raison: m.raison });
+          else if (vus.has(m.siren)) deja++;
+          else { const e = entreeApparieeDe(c, m.siren); if (e) { vus.add(m.siren); trouves.push({ e, c, m }); } else refus.push({ ligne: c.ligne, nom: c.nom, raison: "ligne inutilisable" }); }
+        } catch { refus.push({ ligne: c.ligne, nom: c.nom, raison: "annuaire officiel momentanément inaccessible" }); }
+        await attendre(170);
+      }
+      if (mon !== jeton) return;
+      pret = trouves.map((t) => t.e);
+      apercuImp.replaceChildren(el("p", "", pret.length + " entreprise(s) retrouvée(s) avec certitude" + (deja ? " · " + deja + " déjà dans votre CRM (ignorée(s))" : "") + (refus.length ? " · " + refus.length + " non retrouvée(s)" : "") + ". Vérifiez que le nom officiel correspond bien :"));
+      const ul = el("ul", "crm-import-trouves");
+      for (const t of trouves.slice(0, 12)) ul.append(el("li", "", "« " + t.c.nom + " » → " + t.m.nomOfficiel + " · SIREN " + t.m.siren + (t.m.communeOfficielle ? " · " + t.m.communeOfficielle : "")));
+      if (trouves.length > 12) ul.append(el("li", "", "… et " + (trouves.length - 12) + " autre(s)."));
+      apercuImp.append(ul);
+      if (refus.length) { const ur = el("ul", "crm-import-refus"); for (const x of refus.slice(0, 8)) ur.append(el("li", "", "« " + x.nom + " » (ligne " + x.ligne + ") : " + x.raison)); if (refus.length > 8) ur.append(el("li", "", "… et " + (refus.length - 8) + " autre(s).")); apercuImp.append(ur); apercuImp.append(el("p", "crm-import-aide", "Pour celles-ci, ajoutez le SIREN dans votre fichier (Pappers, Infogreffe, societe.com) puis réimportez-le.")); }
+      source.textContent = "Source : annuaire officiel des entreprises (recherche-entreprises.api.gouv.fr, données publiques).";
+      lancer.hidden = pret.length === 0;
+    };
+    const source = el("p", "crm-import-aide");
+    const analyser = () => {
+      jeton++; source.textContent = "";
+      apercuImp.replaceChildren(); lancer.hidden = true; pret = [];
+      const r = preparerImport(texteFichier, { existants: new Set(rows.map((x) => x.siren)), places: Math.max(0, MAX_ENTREPRISES_CRM - rows.length), colonnes: choix });
+      if (r.erreur) {
+        apercuImp.append(el("p", "", r.erreur));
+        if (r.colonnesAChoisir && r.entetes.length) {
+          apercuImp.append(el("p", "crm-import-titres", "Colonnes trouvées dans votre fichier : " + r.entetes.map((h) => "« " + h + " »").join(", ") + "."));
+          const grille = el("div", "crm-champs");
+          for (const [champ, libelle] of [["nom", "Nom de l’entreprise"], ["siren", "SIREN (9 chiffres)"]]) {
+            const sel = el("select"); sel.setAttribute("aria-label", "Colonne : " + libelle);
+            const vide0 = el("option", "", "— " + libelle + " : choisir —"); vide0.value = "-1"; sel.append(vide0);
+            if (champ === "siren") { const o2 = el("option", "", "Mon fichier n’a pas de SIREN : le chercher pour moi"); o2.value = "-2"; if (choix.siren === -2) o2.selected = true; sel.append(o2); }
+            r.entetes.forEach((h, i) => { const o = el("option", "", h || "(colonne " + (i + 1) + ")"); o.value = String(i); if (r.index[champ] === i || choix[champ] === i) o.selected = true; sel.append(o); });
+            sel.addEventListener("change", () => { choix[champ] = Number(sel.value); });
+            grille.append(sel);
+          }
+          const go = el("button", "button-secondary button-compact", "Valider les colonnes"); go.type = "button"; go.addEventListener("click", analyser);
+          grille.append(go); apercuImp.append(grille);
+          apercuImp.append(el("p", "crm-import-aide", "Pas de colonne SIREN dans votre fichier ? Le CRM identifie chaque entreprise par son SIREN : il faut d’abord l’ajouter au fichier (il figure sur Pappers, Infogreffe ou societe.com)."));
+        }
+        return;
+      }
+      if (r.sansSiren) { chercherSirens(r); return; }
+      pret = r.entrees;
+      apercuImp.append(el("p", "", pret.length + " entreprise(s) prête(s) à importer" + (r.dejaPresentes ? " · " + r.dejaPresentes + " déjà dans votre CRM (ignorée(s))" : "") + (r.horsLimite ? " · " + r.horsLimite + " au-delà de la limite de " + MAX_ENTREPRISES_CRM + " (ignorée(s))" : "") + (r.ignorees.length ? " · " + r.ignorees.length + " ligne(s) refusée(s)" : "") + "."));
+      if (r.ignorees.length) { const ul = el("ul", "crm-import-refus"); for (const x of r.ignorees.slice(0, 8)) ul.append(el("li", "", "Ligne " + x.ligne + " : " + x.raison)); if (r.ignorees.length > 8) ul.append(el("li", "", "… et " + (r.ignorees.length - 8) + " autre(s).")); apercuImp.append(ul); }
+      lancer.hidden = pret.length === 0;
+    };
+    fichier.addEventListener("change", async () => {
+      apercuImp.replaceChildren(); lancer.hidden = true; pret = []; choix = {};
+      const f = fichier.files?.[0]; if (!f) return;
+      if (f.size > TAILLE_MAX_FICHIER) { apercuImp.textContent = "Fichier trop volumineux (25 Mo au plus). Pour un CSV, c\u2019est très large : vérifiez que ce n\u2019est pas un autre type de fichier."; return; }
+      texteFichier = await f.text(); analyser();
+    });
+    lancer.addEventListener("click", async () => {
+      if (!pret.length) return;
+      lancer.disabled = true; apercuImp.textContent = "Import en cours…";
+      const { data: ajoutees, error } = await client.from("client_crm_companies").insert(pret).select("id,siren,nom,commune,telephone,site_web,statut,relance_le,note,updated_at");
+      lancer.disabled = false;
+      if (error) { apercuImp.textContent = messageErreurCrm(error) + " Rien n’a été importé."; return; }
+      rows = [...rows, ...(ajoutees || [])]; apercuImp.textContent = (ajoutees || []).length + " entreprise(s) importée(s)."; pret = []; lancer.hidden = true; fichier.value = ""; dessiner();
+    });
+    imp.append(fichier, apercuImp, source, lancer);
+    host.append(alerte, ajout, imp, vide, barre, compteurs, liste); dessiner();
   };
   rendre();
 }

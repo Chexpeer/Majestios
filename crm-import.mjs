@@ -74,6 +74,25 @@ export function preparerImport(texte, { existants = new Set(), places = MAX_ENTR
     if (i >= 0) { index[champ] = i; res.colonnesReconnues.push(champ); }
   }
   res.index = { ...index };
+  if (colonnes.siren === -2 && index.nom !== undefined) {
+    delete index.siren; res.index = { ...index };
+    const vus = new Set();
+    lignes.slice(1).forEach((cells, k) => {
+      const n = k + 2, val = (c) => (index[c] === undefined ? "" : protege(cells[index[c]]));
+      const nom = val("nom").replace(/\s+/g, " ").trim().slice(0, 160);
+      const statut = statutDe(val("statut")), relance = dateDe(val("relance_le"));
+      if (!nom) return res.ignorees.push({ ligne: n, raison: "nom manquant" });
+      if (statut === null) return res.ignorees.push({ ligne: n, raison: "statut inconnu : « " + val("statut") + " »" });
+      if (!relance.ok) return res.ignorees.push({ ligne: n, raison: "date de relance illisible : « " + val("relance_le") + " »" });
+      const cle = norm(nom) + "|" + norm(val("commune"));
+      if (vus.has(cle)) { res.dejaPresentes++; return; }
+      if (res.entrees.length >= places) { res.horsLimite++; return; }
+      vus.add(cle);
+      res.entrees.push({ ligne: n, nom, commune: val("commune"), telephone: val("telephone"), site_web: val("site_web"), statut, relance_le: relance.valeur, note: val("note").slice(0, 2000) || null });
+    });
+    res.sansSiren = true;
+    return res;
+  }
   if (index.nom === undefined || index.siren === undefined) { res.erreur = "Colonnes introuvables : indiquez ci-dessous quelle colonne contient le nom de l’entreprise et laquelle contient le SIREN."; res.colonnesAChoisir = true; return res; }
   const dejaVus = new Set(existants);
   lignes.slice(1).forEach((cells, k) => {
@@ -91,4 +110,37 @@ export function preparerImport(texte, { existants = new Set(), places = MAX_ENTR
     res.entrees.push({ ...base, statut, relance_le: relance.valeur, note: val("note").slice(0, 2000) || null });
   });
   return res;
+}
+
+const MOTS_VIDES = new Set(["sarl", "sas", "sasu", "eurl", "sa", "sci", "snc", "scop", "ets", "etablissements", "entreprise", "societe", "et", "de", "du", "des", "la", "le", "les", "l", "d", "en", "au", "aux", "a", "group", "groupe"]);
+const mots = (t) => norm(t).split(" ").filter((m) => m && !MOTS_VIDES.has(m));
+
+/**
+ * Choisit, parmi les réponses de l'annuaire officiel (recherche-entreprises.api.gouv.fr), l'unique entreprise en activité
+ * dont le nom contient tous les mots significatifs du nom saisi (et dont la commune correspond si elle est donnée).
+ * Plusieurs possibilités ou aucune : on ne choisit pas (rien n'est deviné).
+ */
+export function choisirCorrespondance({ nom, commune }, resultats) {
+  const voulus = mots(nom);
+  if (!voulus.length) return { raison: "nom trop court pour une recherche sûre" };
+  const ville = norm(commune);
+  const bons = (Array.isArray(resultats) ? resultats : []).filter((r) => {
+    if (!r || !/^\d{9}$/.test(String(r.siren || ""))) return false;
+    if (r.etat_administratif && r.etat_administratif !== "A") return false;
+    const officiel = new Set(mots([r.nom_complet, r.nom_raison_sociale, r.siege?.nom_commercial].filter(Boolean).join(" ")));
+    if (!voulus.every((m) => officiel.has(m))) return false;
+    if (ville) { const c = norm(r.siege?.libelle_commune); if (!(c === ville || c.startsWith(ville + " ") || ville.startsWith(c + " "))) return false; }
+    return true;
+  });
+  if (bons.length === 1) return { siren: String(bons[0].siren), nomOfficiel: String(bons[0].nom_complet || bons[0].nom_raison_sociale || ""), communeOfficielle: String(bons[0].siege?.libelle_commune || "") };
+  return { raison: bons.length ? bons.length + " entreprises possibles, aucune n’est choisie pour ne pas risquer d’erreur" : "aucune correspondance sûre dans l’annuaire officiel" };
+}
+
+/** Adresse de recherche de l'annuaire officiel pour un nom (et une commune). */
+export const urlRecherche = (nom, commune) => "https://recherche-entreprises.api.gouv.fr/search?per_page=5&q=" + encodeURIComponent([nom, commune].filter(Boolean).join(" ").slice(0, 200));
+
+/** Transforme un candidat apparié en ligne à enregistrer. */
+export function entreeApparieeDe(candidat, siren) {
+  const base = buildEntry({ siren, nom: candidat.nom, commune: candidat.commune, telephone: candidat.telephone, site_web: candidat.site_web });
+  return base && { ...base, statut: candidat.statut, relance_le: candidat.relance_le, note: candidat.note };
 }
