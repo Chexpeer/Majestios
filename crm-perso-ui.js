@@ -1,6 +1,7 @@
 // Page « CRM » du client : aperçu pour les visiteurs, liste complète pour les titulaires d'un espace.
 import { sharedClient, sessionToken } from "./visiteur-limite.mjs";
 import { demanderCoordonnees, messageErreur } from "./contact-entreprise.mjs";
+import { preparerImport, TAILLE_MAX_FICHIER } from "./crm-import.mjs";
 import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, buildEvent, TYPES_ECHANGE, typeEchangeLibelle, lienGoogleAgenda, lienGoogleAgendaJour, ancienneteFiche, reporterRelance, relancesATraiter, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
 const host = document.querySelector("#crm-perso");
@@ -181,7 +182,34 @@ if (host) {
       rows = [...rows, ligne]; nomIn.value = sirenIn.value = communeIn.value = ""; retour.textContent = "Ajoutée à votre CRM."; dessiner();
     });
     const champs = el("div", "crm-champs"); champs.append(nomIn, sirenIn, communeIn, ok, retour); ajout.append(champs);
-    host.append(alerte, ajout, vide, barre, compteurs, liste); dessiner();
+    // Import d'un fichier CSV : aperçu d'abord, enregistrement seulement après clic.
+    const imp = el("details", "crm-ajout-main crm-import"); imp.append(el("summary", "", "Importer un fichier (CSV, Excel enregistré en CSV)"));
+    imp.append(el("p", "crm-import-aide", "Première ligne : les titres de colonnes. Obligatoires : « Entreprise » et « SIREN » (9 chiffres). Facultatives : Ville, Téléphone, Site web, Statut, Relance (JJ/MM/AAAA), Note. Le fichier produit par « Exporter vers Excel » se réimporte tel quel. Les entreprises déjà présentes sont ignorées."));
+    const fichier = el("input"); fichier.type = "file"; fichier.accept = ".csv,.txt,text/csv"; fichier.setAttribute("aria-label", "Choisir un fichier CSV");
+    const apercuImp = el("div", "crm-import-apercu"); apercuImp.setAttribute("role", "status");
+    const lancer = el("button", "button-primary", "Importer"); lancer.type = "button"; lancer.hidden = true;
+    let pret = [];
+    fichier.addEventListener("change", async () => {
+      apercuImp.replaceChildren(); lancer.hidden = true; pret = [];
+      const f = fichier.files?.[0]; if (!f) return;
+      if (f.size > TAILLE_MAX_FICHIER) { apercuImp.textContent = "Fichier trop volumineux (1 Mo au plus)."; return; }
+      const r = preparerImport(await f.text(), { existants: new Set(rows.map((x) => x.siren)), places: Math.max(0, MAX_ENTREPRISES_CRM - rows.length) });
+      if (r.erreur) { apercuImp.textContent = r.erreur; return; }
+      pret = r.entrees;
+      apercuImp.append(el("p", "", pret.length + " entreprise(s) prête(s) à importer" + (r.dejaPresentes ? " · " + r.dejaPresentes + " déjà dans votre CRM (ignorée(s))" : "") + (r.horsLimite ? " · " + r.horsLimite + " au-delà de la limite de " + MAX_ENTREPRISES_CRM + " (ignorée(s))" : "") + (r.ignorees.length ? " · " + r.ignorees.length + " ligne(s) refusée(s)" : "") + "."));
+      if (r.ignorees.length) { const ul = el("ul", "crm-import-refus"); for (const x of r.ignorees.slice(0, 8)) ul.append(el("li", "", "Ligne " + x.ligne + " : " + x.raison)); if (r.ignorees.length > 8) ul.append(el("li", "", "… et " + (r.ignorees.length - 8) + " autre(s).")); apercuImp.append(ul); }
+      lancer.hidden = pret.length === 0;
+    });
+    lancer.addEventListener("click", async () => {
+      if (!pret.length) return;
+      lancer.disabled = true; apercuImp.textContent = "Import en cours…";
+      const { data: ajoutees, error } = await client.from("client_crm_companies").insert(pret).select("id,siren,nom,commune,telephone,site_web,statut,relance_le,note,updated_at");
+      lancer.disabled = false;
+      if (error) { apercuImp.textContent = messageErreurCrm(error) + " Rien n’a été importé."; return; }
+      rows = [...rows, ...(ajoutees || [])]; apercuImp.textContent = (ajoutees || []).length + " entreprise(s) importée(s)."; pret = []; lancer.hidden = true; fichier.value = ""; dessiner();
+    });
+    imp.append(fichier, apercuImp, lancer);
+    host.append(alerte, ajout, imp, vide, barre, compteurs, liste); dessiner();
   };
   rendre();
 }
