@@ -25,3 +25,4 @@ html body main#page-crm-client .crm-ajout-main .crm-champs{margin-top:10px}
 html body main#page-crm-client .crm-ajout-main :is(input){background:#fff!important;color:#0b1730!important;border:1px solid #c9d3e3!important;border-radius:8px!important;padding:8px!important;font:inherit}
 html body main#page-crm-client .crm-ajout-main button.button-primary{background:#f0c35f!important;color:#0b1730!important;-webkit-text-fill-color:#0b1730!important;border:0!important;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;text-shadow:none!important}
 html body main#page-crm-client details.crm-ajout-main{background:rgba(7,18,37,.84)!important}
+html body main#page-crm-client .crm-alerte{background:rgba(255,138,122,.16)!important;border:1px solid #ff8a7a!important;border-radius:12px;padding:10px 14px;margin:0 0 12px!important;color:#fff!important;font-weight:700}

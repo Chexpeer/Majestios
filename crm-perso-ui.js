@@ -1,6 +1,6 @@
 // Page « CRM » du client : aperçu pour les visiteurs, liste complète pour les titulaires d'un espace.
 import { sharedClient, sessionToken } from "./visiteur-limite.mjs";
-import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
+import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, reporterRelance, relancesATraiter, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
 const host = document.querySelector("#crm-perso");
 if (host) {
@@ -36,7 +36,9 @@ if (host) {
     sel.addEventListener("change", sauver); date.addEventListener("change", sauver); note.addEventListener("blur", () => { if ((note.value.trim() || null) !== (row.note || null)) { row.note = note.value.trim() || null; sauver(); } });
     const sup = el("button", "button-secondary button-compact", "Retirer de mon CRM"); sup.type = "button";
     sup.addEventListener("click", async () => { sup.disabled = true; const { error } = await client.from("client_crm_companies").delete().eq("id", row.id); if (error) { etat.textContent = messageErreurCrm(error); sup.disabled = false; } else { c.remove(); rafraichir(row); } });
-    form.append(sel, date, note, sup, etat);
+    const report = el("button", "button-secondary button-compact crm-report", "Reporter de 7 jours"); report.type = "button";
+    report.addEventListener("click", () => { date.value = reporterRelance(7); sauver(); });
+    form.append(sel, date, note, report, sup, etat);
     c.append(tete, lignes, form);
     return c;
   };
@@ -51,6 +53,7 @@ if (host) {
     let rows = data || [];
     const vide = el("p", "crm-vide", "Votre CRM est vide. Ajoutez une entreprise ci-dessous, ou depuis une fiche d’entreprise avec « Ajouter à mon CRM ». ");
     { const a = el("a", "", "Ouvrir la veille des entreprises →"); a.href = "bodacc-veille-entreprises.html"; vide.append(a); }
+    const alerte = el("p", "crm-alerte"); alerte.setAttribute("role", "status");
     const compteurs = el("p", "crm-compteurs");
     const liste = el("div", "crm-groupes");
     const barre = el("div", "crm-barre");
@@ -60,6 +63,9 @@ if (host) {
     barre.append(recherche, filtre, exporter);
     const dessiner = () => {
       liste.replaceChildren();
+      const aTraiter = relancesATraiter(rows).length;
+      alerte.hidden = aTraiter === 0;
+      alerte.textContent = aTraiter ? (aTraiter === 1 ? "1 relance à faire aujourd’hui ou en retard." : aTraiter + " relances à faire aujourd’hui ou en retard.") + " Contactez l’entreprise, puis reportez la date ou changez le statut." : "";
       vide.hidden = rows.length > 0; barre.hidden = rows.length === 0; compteurs.hidden = rows.length === 0;
       const courant = filtre.value || "tous";
       const nbStatut = compterParStatut(rows);
@@ -100,7 +106,7 @@ if (host) {
       rows = [...rows, ligne]; nomIn.value = sirenIn.value = communeIn.value = ""; retour.textContent = "Ajoutée à votre CRM."; dessiner();
     });
     const champs = el("div", "crm-champs"); champs.append(nomIn, sirenIn, communeIn, ok, retour); ajout.append(champs);
-    host.append(ajout, vide, barre, compteurs, liste); dessiner();
+    host.append(alerte, ajout, vide, barre, compteurs, liste); dessiner();
   };
   rendre();
 }
