@@ -20,7 +20,7 @@ test("tri : retard, aujourd'hui, à venir, sans date", () => {
   assert.deepEqual(r.map((x) => x.nom), ["A", "B", "C", "D"]);
 });
 test("statuts et messages", () => {
-  assert.equal(STATUTS.length, 5); assert.equal(statutLibelle("en_discussion"), "En discussion"); assert.equal(statutLibelle("?"), "À contacter");
+  assert.equal(STATUTS.length, 6); assert.equal(statutLibelle("envoyer_mail"), "Envoyer un mail"); assert.equal(statutLibelle("en_discussion"), "En discussion"); assert.equal(statutLibelle("?"), "À contacter");
   assert.match(messageErreurCrm({ message: "client_crm_limit_reached" }), /200/);
   assert.match(messageErreurCrm({ code: "23505" }), /déjà/);
 });
