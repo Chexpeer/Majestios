@@ -28,6 +28,7 @@ export function parseCsv(texte) {
 const COLONNES = {
   nom: ["entreprise", "nom", "nom de l entreprise", "nom entreprise", "nom societe", "nom de la societe", "nom commercial", "raison sociale", "societe", "denomination", "denomination sociale", "company", "company name", "etablissement"],
   siren: ["siren", "n siren", "numero siren", "no siren", "code siren", "siren siret", "siret", "n siret", "numero siret", "no siret", "code siret"],
+  responsable: ["responsable", "contact", "interlocuteur", "dirigeant", "gerant", "nom du responsable", "nom du contact"],
   commune: ["commune", "ville"],
   telephone: ["telephone", "tel", "tel fixe", "mobile"],
   site_web: ["site web", "site", "site internet", "url"],
@@ -88,7 +89,7 @@ export function preparerImport(texte, { existants = new Set(), places = MAX_ENTR
       if (vus.has(cle)) { res.dejaPresentes++; return; }
       if (res.entrees.length >= places) { res.horsLimite++; return; }
       vus.add(cle);
-      res.entrees.push({ ligne: n, nom, commune: val("commune"), telephone: val("telephone"), site_web: val("site_web"), statut, relance_le: relance.valeur, note: val("note").slice(0, 2000) || null });
+      res.entrees.push({ ligne: n, nom, commune: val("commune"), responsable: val("responsable").slice(0, 120) || null, telephone: val("telephone"), site_web: val("site_web"), statut, relance_le: relance.valeur, note: val("note").slice(0, 2000) || null });
     });
     res.sansSiren = true;
     return res;
@@ -100,7 +101,7 @@ export function preparerImport(texte, { existants = new Set(), places = MAX_ENTR
     const sirenBrut = val("siren").replace(/[\s.]/g, "");
     const siren = /^\d{14}$/.test(sirenBrut) ? sirenBrut.slice(0, 9) : sirenBrut;
     const statut = statutDe(val("statut")), relance = dateDe(val("relance_le"));
-    const base = buildEntry({ siren, nom: val("nom"), commune: val("commune"), telephone: val("telephone"), site_web: val("site_web") });
+    const base = buildEntry({ siren, nom: val("nom"), commune: val("commune"), telephone: val("telephone"), site_web: val("site_web"), responsable: val("responsable") });
     if (!base) return res.ignorees.push({ ligne: n, raison: !/^\d{9}$/.test(siren) ? "SIREN absent ou invalide (9 chiffres attendus)" : "nom manquant" });
     if (statut === null) return res.ignorees.push({ ligne: n, raison: "statut inconnu : « " + val("statut") + " »" });
     if (!relance.ok) return res.ignorees.push({ ligne: n, raison: "date de relance illisible : « " + val("relance_le") + " »" });
@@ -141,6 +142,6 @@ export const urlRecherche = (nom, commune) => "https://recherche-entreprises.api
 
 /** Transforme un candidat apparié en ligne à enregistrer. */
 export function entreeApparieeDe(candidat, siren) {
-  const base = buildEntry({ siren, nom: candidat.nom, commune: candidat.commune, telephone: candidat.telephone, site_web: candidat.site_web });
+  const base = buildEntry({ siren, nom: candidat.nom, commune: candidat.commune, telephone: candidat.telephone, site_web: candidat.site_web, responsable: candidat.responsable });
   return base && { ...base, statut: candidat.statut, relance_le: candidat.relance_le, note: candidat.note };
 }

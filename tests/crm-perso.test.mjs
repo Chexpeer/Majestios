@@ -6,7 +6,7 @@ test("fiche → ligne : SIREN et nom obligatoires, site web http(s) seulement", 
   assert.equal(buildEntry({ siren: "12", nom: "X" }), null);
   assert.equal(buildEntry({ siren: "133374033", nom: "  " }), null);
   const e = buildEntry({ siren: "133 374 033", nom: "LE  FOURNIL", commune: "Valbonne", telephone: "04 93 00 00 00", site_web: "javascript:alert(1)" });
-  assert.deepEqual(e, { siren: "133374033", nom: "LE FOURNIL", commune: "Valbonne", telephone: "04 93 00 00 00", site_web: null });
+  assert.deepEqual(e, { siren: "133374033", nom: "LE FOURNIL", commune: "Valbonne", telephone: "04 93 00 00 00", site_web: null, responsable: null });
   assert.equal(buildEntry({ siren: "133374033", nom: "X", site_web: "https://x.fr" }).site_web, "https://x.fr");
 });
 test("relances classées", () => {
@@ -21,7 +21,7 @@ test("tri : retard, aujourd'hui, à venir, sans date", () => {
 });
 test("statuts et messages", () => {
   assert.equal(STATUTS.length, 8); assert.equal(statutLibelle("regle"), "Réglé"); assert.equal(statutLibelle("rdv"), "Rendez-vous"); assert.equal(statutLibelle("envoyer_mail"), "Envoyer un mail"); assert.equal(statutLibelle("en_discussion"), "En discussion"); assert.equal(statutLibelle("?"), "À contacter");
-  assert.match(messageErreurCrm({ message: "client_crm_limit_reached" }), /200/);
+  assert.match(messageErreurCrm({ message: "client_crm_limit_reached" }), /2000/);
   assert.match(messageErreurCrm({ code: "23505" }), /déjà/);
 });
 
@@ -94,4 +94,12 @@ test("liens Google Agenda : rendez-vous et relance", () => {
 });
 test("statut réglé : pas d'alerte « sans nouvelles »", () => {
   assert.equal(ancienneteFiche({ updated_at: "2026-01-01T00:00:00Z", statut: "regle" }, new Date("2026-12-06T12:00:00Z")).ancienne, false);
+});
+
+test("responsable : conservé, tronqué, exporté et recherché", () => {
+  const e = buildEntry({ siren: "123456789", nom: "X", responsable: "  Mme  Durand " });
+  assert.equal(e.responsable, "Mme Durand");
+  assert.equal(buildEntry({ siren: "123456789", nom: "X" }).responsable, null);
+  assert.equal(filtrerEntreprises([{ nom: "A", statut: "contacte", responsable: "Paul Martin" }], { texte: "martin" }).length, 1);
+  assert.match(exporterCsv([{ nom: "A", siren: "123456789", responsable: "Paul", statut: "contacte" }]), /Responsable/);
 });

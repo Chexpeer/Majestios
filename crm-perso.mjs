@@ -1,5 +1,5 @@
 // CRM client (personnel) : règles pures. Le stockage est dans public.client_crm_companies (droits par membre).
-export const MAX_ENTREPRISES_CRM = 200;
+export const MAX_ENTREPRISES_CRM = 2000;
 export const STATUTS = Object.freeze([
   ["a_contacter", "À contacter"], ["envoyer_mail", "Envoyer un mail"], ["contacte", "Contacté"], ["rdv", "Rendez-vous"], ["en_discussion", "En discussion"], ["gagne", "Gagné"], ["regle", "Réglé"], ["perdu", "Perdu"]
 ]);
@@ -7,12 +7,12 @@ const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 export const statutLibelle = (s) => (STATUTS.find(([k]) => k === s) || [, "À contacter"])[1];
 
 /** Ligne à enregistrer depuis une fiche BODACC (et son téléphone s'il a déjà été trouvé) ; null si le SIREN ou le nom manque. */
-export function buildEntry({ siren, nom, commune, telephone, site_web } = {}) {
+export function buildEntry({ siren, nom, commune, telephone, site_web, responsable } = {}) {
   const s = String(siren ?? "").replace(/\s/g, "");
   const n = clean(nom, 160);
   if (!/^\d{9}$/.test(s) || !n) return null;
   const site = /^https?:\/\//.test(String(site_web ?? "")) ? clean(site_web, 300) : null;
-  return { siren: s, nom: n, commune: clean(commune, 80) || null, telephone: clean(telephone, 30) || null, site_web: site };
+  return { siren: s, nom: n, commune: clean(commune, 80) || null, telephone: clean(telephone, 30) || null, site_web: site, responsable: clean(responsable, 120) || null };
 }
 
 /** Relances : en retard, aujourd'hui, à venir, sans date. */
@@ -37,7 +37,7 @@ export const messageErreurCrm = (error) => (String(error?.message || "").include
 export function filtrerEntreprises(list, { statut = "tous", texte = "" } = {}) {
   const t = String(texte).trim().toLowerCase();
   return list.filter((r) => (statut === "tous" || r.statut === statut)
-    && (!t || [r.nom, r.commune, r.siren, r.note].some((v) => String(v ?? "").toLowerCase().includes(t))));
+    && (!t || [r.nom, r.commune, r.siren, r.note, r.responsable].some((v) => String(v ?? "").toLowerCase().includes(t))));
 }
 
 /** Nombre d'entreprises par statut (toutes les clés présentes, même à zéro). */
@@ -55,8 +55,8 @@ const cellule = (v) => {
 
 /** Export CSV (séparateur « ; », ouvert directement par Excel en français). */
 export function exporterCsv(list) {
-  const tete = ["Entreprise", "SIREN", "Commune", "Téléphone", "Site web", "Statut", "Relance", "Note"];
-  const lignes = list.map((r) => [r.nom, r.siren, r.commune, r.telephone, r.site_web, statutLibelle(r.statut), r.relance_le, r.note].map(cellule).join(";"));
+  const tete = ["Entreprise", "SIREN", "Responsable", "Commune", "Téléphone", "Site web", "Statut", "Relance", "Note"];
+  const lignes = list.map((r) => [r.nom, r.siren, r.responsable, r.commune, r.telephone, r.site_web, statutLibelle(r.statut), r.relance_le, r.note].map(cellule).join(";"));
   return "﻿" + [tete.map(cellule).join(";"), ...lignes].join("\r\n") + "\r\n";
 }
 
