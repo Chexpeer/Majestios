@@ -1,0 +1,16 @@
+/* Veille des marchés (06/12/2026) : lisible sur photo, couleurs de la charte. */
+html body main#page-veille-marches .vm-bloc{background:rgba(7,18,37,.84)!important;border:1px solid rgba(240,195,95,.45)!important;border-radius:16px!important;padding:18px 20px!important;margin:0 0 18px!important;color:#fff!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
+html body main#page-veille-marches .vm-bloc :is(h2,h3,p){text-shadow:none!important;color:#fff!important}
+html body main#page-veille-marches .vm-bloc>h2{color:#ffd166!important;font-size:22px!important;margin:0 0 10px!important}
+html body main#page-veille-marches .vm-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0}
+html body main#page-veille-marches a.vm-carte{display:block;background:linear-gradient(160deg,rgba(14,32,62,.95),rgba(7,18,37,.95))!important;border:1px solid rgba(143,227,200,.35)!important;border-left:5px solid #f0c35f!important;border-radius:14px!important;padding:14px 16px!important;text-decoration:none!important}
+html body main#page-veille-marches a.vm-carte:hover{border-color:#ffd166!important}
+html body main#page-veille-marches a.vm-carte h3{color:#8fe3c8!important;font-size:17px!important;margin:0 0 6px!important}
+html body main#page-veille-marches a.vm-carte p{font-size:14px!important;margin:0!important}
+html body main#page-veille-marches #mes-veilles{margin-top:10px}
+html body main#page-veille-marches #mes-veilles h2{color:#8fe3c8!important;font-size:18px!important;margin:0 0 8px!important}
+html body main#page-veille-marches #mes-veilles a:not(.button-primary){color:#ffd166!important;font-weight:700!important}
+html body main#page-veille-marches #mes-veilles .veilles-note{font-size:13px!important;color:#d9e2ef!important;margin:6px 0!important}
+html body main#page-veille-marches #mes-veilles .veille-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0;padding:8px 12px;border-left:4px solid #f0c35f;background:rgba(255,255,255,.06);border-radius:10px}
+html body main#page-veille-marches #mes-veilles .veille-ligne p{flex:1 1 220px;margin:0!important;font-weight:700}
+html body main#page-veille-marches #mes-veilles .button-primary{background:#f0c35f!important;color:#0b1730!important;-webkit-text-fill-color:#0b1730!important;text-shadow:none!important;border-radius:8px;padding:8px 14px;font-weight:700;border:0;cursor:pointer;text-decoration:none}
