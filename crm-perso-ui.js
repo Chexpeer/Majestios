@@ -188,17 +188,38 @@ if (host) {
     const fichier = el("input"); fichier.type = "file"; fichier.accept = ".csv,.txt,text/csv"; fichier.setAttribute("aria-label", "Choisir un fichier CSV");
     const apercuImp = el("div", "crm-import-apercu"); apercuImp.setAttribute("role", "status");
     const lancer = el("button", "button-primary", "Importer"); lancer.type = "button"; lancer.hidden = true;
-    let pret = [];
-    fichier.addEventListener("change", async () => {
+    let pret = [], texteFichier = "", choix = {};
+    const analyser = () => {
       apercuImp.replaceChildren(); lancer.hidden = true; pret = [];
-      const f = fichier.files?.[0]; if (!f) return;
-      if (f.size > TAILLE_MAX_FICHIER) { apercuImp.textContent = "Fichier trop volumineux (25 Mo au plus). Pour un CSV, c\u2019est très large : vérifiez que ce n\u2019est pas un autre type de fichier."; return; }
-      const r = preparerImport(await f.text(), { existants: new Set(rows.map((x) => x.siren)), places: Math.max(0, MAX_ENTREPRISES_CRM - rows.length) });
-      if (r.erreur) { apercuImp.textContent = r.erreur; return; }
+      const r = preparerImport(texteFichier, { existants: new Set(rows.map((x) => x.siren)), places: Math.max(0, MAX_ENTREPRISES_CRM - rows.length), colonnes: choix });
+      if (r.erreur) {
+        apercuImp.append(el("p", "", r.erreur));
+        if (r.colonnesAChoisir && r.entetes.length) {
+          apercuImp.append(el("p", "crm-import-titres", "Colonnes trouvées dans votre fichier : " + r.entetes.map((h) => "« " + h + " »").join(", ") + "."));
+          const grille = el("div", "crm-champs");
+          for (const [champ, libelle] of [["nom", "Nom de l’entreprise"], ["siren", "SIREN (9 chiffres)"]]) {
+            const sel = el("select"); sel.setAttribute("aria-label", "Colonne : " + libelle);
+            const vide0 = el("option", "", "— " + libelle + " : choisir —"); vide0.value = "-1"; sel.append(vide0);
+            r.entetes.forEach((h, i) => { const o = el("option", "", h || "(colonne " + (i + 1) + ")"); o.value = String(i); if (r.index[champ] === i || choix[champ] === i) o.selected = true; sel.append(o); });
+            sel.addEventListener("change", () => { choix[champ] = Number(sel.value); });
+            grille.append(sel);
+          }
+          const go = el("button", "button-secondary button-compact", "Valider les colonnes"); go.type = "button"; go.addEventListener("click", analyser);
+          grille.append(go); apercuImp.append(grille);
+          apercuImp.append(el("p", "crm-import-aide", "Pas de colonne SIREN dans votre fichier ? Le CRM identifie chaque entreprise par son SIREN : il faut d’abord l’ajouter au fichier (il figure sur Pappers, Infogreffe ou societe.com)."));
+        }
+        return;
+      }
       pret = r.entrees;
       apercuImp.append(el("p", "", pret.length + " entreprise(s) prête(s) à importer" + (r.dejaPresentes ? " · " + r.dejaPresentes + " déjà dans votre CRM (ignorée(s))" : "") + (r.horsLimite ? " · " + r.horsLimite + " au-delà de la limite de " + MAX_ENTREPRISES_CRM + " (ignorée(s))" : "") + (r.ignorees.length ? " · " + r.ignorees.length + " ligne(s) refusée(s)" : "") + "."));
       if (r.ignorees.length) { const ul = el("ul", "crm-import-refus"); for (const x of r.ignorees.slice(0, 8)) ul.append(el("li", "", "Ligne " + x.ligne + " : " + x.raison)); if (r.ignorees.length > 8) ul.append(el("li", "", "… et " + (r.ignorees.length - 8) + " autre(s).")); apercuImp.append(ul); }
       lancer.hidden = pret.length === 0;
+    };
+    fichier.addEventListener("change", async () => {
+      apercuImp.replaceChildren(); lancer.hidden = true; pret = []; choix = {};
+      const f = fichier.files?.[0]; if (!f) return;
+      if (f.size > TAILLE_MAX_FICHIER) { apercuImp.textContent = "Fichier trop volumineux (25 Mo au plus). Pour un CSV, c\u2019est très large : vérifiez que ce n\u2019est pas un autre type de fichier."; return; }
+      texteFichier = await f.text(); analyser();
     });
     lancer.addEventListener("click", async () => {
       if (!pret.length) return;
