@@ -1,7 +1,7 @@
 // CRM client (personnel) : règles pures. Le stockage est dans public.client_crm_companies (droits par membre).
 export const MAX_ENTREPRISES_CRM = 200;
 export const STATUTS = Object.freeze([
-  ["a_contacter", "À contacter"], ["envoyer_mail", "Envoyer un mail"], ["contacte", "Contacté"], ["en_discussion", "En discussion"], ["gagne", "Gagné"], ["perdu", "Perdu"]
+  ["a_contacter", "À contacter"], ["envoyer_mail", "Envoyer un mail"], ["contacte", "Contacté"], ["rdv", "Rendez-vous"], ["en_discussion", "En discussion"], ["gagne", "Gagné"], ["perdu", "Perdu"]
 ]);
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 export const statutLibelle = (s) => (STATUTS.find(([k]) => k === s) || [, "À contacter"])[1];
@@ -30,6 +30,7 @@ export function trierEntreprises(list, today = new Date()) {
 
 export const messageErreurCrm = (error) => (String(error?.message || "").includes("client_crm_limit_reached")
   ? "Votre CRM contient déjà " + MAX_ENTREPRISES_CRM + " entreprises : supprimez-en une pour en ajouter."
+  : String(error?.message || "").includes("client_crm_events_limit_reached") ? "Votre historique contient déjà 1000 échanges : supprimez-en pour en ajouter."
   : String(error?.code) === "23505" ? "Cette entreprise est déjà dans votre CRM." : "Action momentanément indisponible. Réessayez.");
 
 /** Filtre par statut (« tous » ou une clé de STATUTS) et par texte (nom, commune, SIREN, note). */
@@ -85,4 +86,39 @@ export function ancienneteFiche(row, today = new Date()) {
   if (j === null) return { texte: "", ancienne: false };
   const texte = "Dernière mise à jour : " + (j === 0 ? "aujourd’hui" : j === 1 ? "hier" : "il y a " + j + " jours");
   return { texte, ancienne: j >= JOURS_SANS_NOUVELLES && !["gagne", "perdu"].includes(row.statut) };
+}
+
+export const TYPES_ECHANGE = Object.freeze([["appel", "Appel"], ["mail", "Mail"], ["rdv", "Rendez-vous"], ["note", "Note"]]);
+export const typeEchangeLibelle = (k) => (TYPES_ECHANGE.find(([c]) => c === k) || [, "Note"])[1];
+
+/** Ligne d'historique à enregistrer ; null si l'entreprise ou le type manque, ou s'il n'y a ni texte ni rendez-vous daté. */
+export function buildEvent({ company_id, kind, body, happened_at } = {}) {
+  if (!company_id || !TYPES_ECHANGE.some(([k]) => k === kind)) return null;
+  const texte = clean(body, 1000) || null;
+  const quand = happened_at ? new Date(happened_at) : null;
+  if (happened_at && Number.isNaN(quand.getTime())) return null;
+  if (!texte && !(kind === "rdv" && quand)) return null;
+  return { company_id, kind, body: texte, ...(quand ? { happened_at: quand.toISOString() } : {}) };
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+const utc = (d) => d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + "T" + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + "00Z";
+
+/** Lien « Ajouter à Google Agenda » pour un rendez-vous daté (durée par défaut : 1 h). Aucun accès au compte Google : c'est la page de création d'événement. */
+export function lienGoogleAgenda({ titre, debut, dureeMin = 60, details = "" } = {}) {
+  const d = debut instanceof Date ? debut : new Date(debut);
+  if (Number.isNaN(d.getTime())) return null;
+  const fin = new Date(d.getTime() + Math.max(15, Number(dureeMin) || 60) * 60000);
+  const q = new URLSearchParams({ action: "TEMPLATE", text: clean(titre, 200) || "Rendez-vous", dates: utc(d) + "/" + utc(fin), details: clean(details, 800) });
+  return "https://calendar.google.com/calendar/render?" + q.toString();
+}
+
+/** Lien Google Agenda pour une relance (événement sur la journée entière). */
+export function lienGoogleAgendaJour({ titre, jour, details = "" } = {}) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(jour || ""));
+  if (!m) return null;
+  const debut = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), fin = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + 1));
+  const j = (d) => d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate());
+  const q = new URLSearchParams({ action: "TEMPLATE", text: clean(titre, 200) || "Relance", dates: j(debut) + "/" + j(fin), details: clean(details, 800) });
+  return "https://calendar.google.com/calendar/render?" + q.toString();
 }

@@ -30,3 +30,18 @@ html body main#page-crm-client .crm-age{color:#b8c4d8!important;font-size:13px!i
 html body main#page-crm-client .crm-age.crm-age-ancienne{color:#ffb4a8!important;font-weight:700}
 html body main#page-crm-client .crm-trouve{color:#8fe3c8!important;font-size:13px!important;margin:4px 0!important}
 html body main#page-crm-client .crm-cherche{background:transparent!important;color:#f0c75e!important;-webkit-text-fill-color:#f0c75e!important;border:1px solid #f0c75e!important;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;text-shadow:none!important;margin:6px 0}
+html body main#page-crm-client a.crm-agenda{color:#8fe3c8!important;font-size:13px!important;text-decoration:underline!important;display:inline-block;margin:2px 0}
+html body main#page-crm-client .crm-histo{margin-top:10px;border-top:1px solid rgba(143,227,200,.3);padding-top:8px}
+html body main#page-crm-client .crm-histo summary{color:#8fe3c8!important;font-weight:700;cursor:pointer}
+html body main#page-crm-client .crm-histo-ligne{color:#fff!important;font-size:14px;margin:6px 0;padding:6px 10px;background:rgba(255,255,255,.06);border-left:3px solid #f0c35f;border-radius:8px}
+html body main#page-crm-client .crm-histo-ligne strong{color:#ffd166!important}
+html body main#page-crm-client .crm-histo-x{background:transparent!important;color:#ffb4a8!important;-webkit-text-fill-color:#ffb4a8!important;border:0!important;text-decoration:underline;cursor:pointer;margin-left:8px;font-size:12px;text-shadow:none!important}
+html body main#page-crm-client .crm-histo-vide{color:#b8c4d8!important;font-size:13px}
+html body main#page-crm-client .crm-histo-form{margin-top:8px}
+html body main#page-crm-client .crm-histo-form :is(select,input,textarea){background:#fff!important;color:#0b1730!important;border:1px solid #c9d3e3!important;border-radius:8px!important;padding:8px!important;font:inherit}
+html body main#page-crm-client .crm-histo-form button{background:transparent!important;color:#f0c75e!important;-webkit-text-fill-color:#f0c75e!important;border:1px solid #f0c75e!important;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;text-shadow:none!important}
+html body main#page-crm-client details.crm-histo{background:rgba(7,18,37,.6)!important;border-radius:10px;padding:8px 10px!important}
+html body main#page-crm-client details.crm-histo :is(summary,strong,span,p,a,div){text-shadow:none!important}
+html body main#page-crm-client details.crm-histo .crm-histo-ligne span{color:#fff!important}
+html body main#page-crm-client details.crm-histo .crm-histo-form button{background:transparent!important;color:#f0c75e!important;-webkit-text-fill-color:#f0c75e!important;border:1px solid #f0c75e!important;opacity:1!important}
+html body main#page-crm-client details.crm-histo .crm-histo-form .crm-etat{color:#8fe3c8!important}

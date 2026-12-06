@@ -1,11 +1,12 @@
 // Page « CRM » du client : aperçu pour les visiteurs, liste complète pour les titulaires d'un espace.
 import { sharedClient, sessionToken } from "./visiteur-limite.mjs";
 import { demanderCoordonnees, messageErreur } from "./contact-entreprise.mjs";
-import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, ancienneteFiche, reporterRelance, relancesATraiter, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
+import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, buildEvent, TYPES_ECHANGE, typeEchangeLibelle, lienGoogleAgenda, lienGoogleAgendaJour, ancienneteFiche, reporterRelance, relancesATraiter, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
 const host = document.querySelector("#crm-perso");
 if (host) {
   const el = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text; return n; };
+  const ouverts = new Set(); // historiques laissés ouverts quand la liste se redessine
   const GROUPES = { retard: "En retard", aujourdhui: "Aujourd’hui", avenir: "À venir", sans: "Sans date de relance" };
   const apercu = () => {
     host.replaceChildren(
@@ -59,8 +60,61 @@ if (host) {
     sup.addEventListener("click", async () => { sup.disabled = true; const { error } = await client.from("client_crm_companies").delete().eq("id", row.id); if (error) { etat.textContent = messageErreurCrm(error); sup.disabled = false; } else { c.remove(); rafraichir(row); } });
     const report = el("button", "button-secondary button-compact crm-report", "Reporter de 7 jours"); report.type = "button";
     report.addEventListener("click", () => { date.value = reporterRelance(7); sauver(); });
+    const agenda = el("a", "crm-agenda", "Ajouter la relance à Google Agenda ↗"); agenda.target = "_blank"; agenda.rel = "noopener noreferrer";
+    const majAgenda = () => { const l = lienGoogleAgendaJour({ titre: "Relancer " + row.nom, jour: date.value, details: "CRM MajestiOS · SIREN " + row.siren + (row.telephone ? " · Tél. " + row.telephone : "") }); agenda.hidden = !l; if (l) agenda.href = l; };
+    date.addEventListener("change", majAgenda); majAgenda();
     form.append(sel, date, note, report, sup, etat);
-    c.append(tete, lignes, cherche, trouve, age, form);
+
+    // Historique des échanges : chargé à l'ouverture, ajout et suppression par le membre.
+    const histo = el("details", "crm-histo"); histo.append(el("summary", "", "Historique des échanges"));
+    const histoListe = el("div", "crm-histo-liste");
+    const typeSel = el("select"); typeSel.setAttribute("aria-label", "Type d’échange");
+    for (const [k, l] of TYPES_ECHANGE) { const o = el("option", "", l); o.value = k; typeSel.append(o); }
+    const quand = el("input"); quand.type = "datetime-local"; quand.setAttribute("aria-label", "Date et heure du rendez-vous"); quand.hidden = true;
+    const texte = el("textarea"); texte.rows = 2; texte.maxLength = 1000; texte.placeholder = "Ce qui s’est dit ou ce qui est prévu"; texte.setAttribute("aria-label", "Texte de l’échange");
+    const ajouter = el("button", "button-secondary button-compact", "Ajouter à l’historique"); ajouter.type = "button";
+    const histoEtat = el("span", "crm-etat", ""); histoEtat.setAttribute("role", "status");
+    typeSel.addEventListener("change", () => { quand.hidden = typeSel.value !== "rdv"; });
+    const formater = (iso) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+    const ligneHisto = (ev) => {
+      const li = el("div", "crm-histo-ligne");
+      li.append(el("strong", "", typeEchangeLibelle(ev.kind) + " · " + formater(ev.happened_at)));
+      if (ev.body) li.append(el("span", "", " — " + ev.body));
+      if (ev.kind === "rdv" && Date.parse(ev.happened_at) > Date.now()) {
+        const l = lienGoogleAgenda({ titre: "RDV " + row.nom, debut: ev.happened_at, details: (ev.body || "") + " · CRM MajestiOS · SIREN " + row.siren + (row.telephone ? " · Tél. " + row.telephone : "") });
+        if (l) { const a = el("a", "crm-agenda", " Ajouter à Google Agenda ↗"); a.href = l; a.target = "_blank"; a.rel = "noopener noreferrer"; li.append(a); }
+      }
+      const x = el("button", "crm-histo-x", "Supprimer"); x.type = "button";
+      x.addEventListener("click", async () => { x.disabled = true; const { error } = await client.from("client_crm_events").delete().eq("id", ev.id); if (error) { histoEtat.textContent = messageErreurCrm(error); x.disabled = false; } else li.remove(); });
+      li.append(x);
+      return li;
+    };
+    let charge = false;
+    histo.addEventListener("toggle", async () => {
+      if (histo.open) ouverts.add(row.id); else ouverts.delete(row.id);
+      if (!histo.open || charge) return;
+      charge = true; histoListe.textContent = "Chargement…";
+      const { data: evs, error } = await client.from("client_crm_events").select("id,kind,body,happened_at").eq("company_id", row.id).order("happened_at", { ascending: false });
+      histoListe.replaceChildren();
+      if (error) { histoListe.textContent = "Historique momentanément indisponible."; charge = false; return; }
+      if (!(evs || []).length) histoListe.append(el("p", "crm-histo-vide", "Aucun échange noté pour l’instant."));
+      for (const ev of evs || []) histoListe.append(ligneHisto(ev));
+    });
+    ajouter.addEventListener("click", async () => {
+      const entry = buildEvent({ company_id: row.id, kind: typeSel.value, body: texte.value, happened_at: typeSel.value === "rdv" && quand.value ? quand.value : undefined });
+      if (!entry) { histoEtat.textContent = typeSel.value === "rdv" ? "Indiquez la date du rendez-vous ou un texte." : "Écrivez quelques mots."; return; }
+      ajouter.disabled = true; histoEtat.textContent = "Enregistrement…";
+      const { data: ev, error } = await client.from("client_crm_events").insert(entry).select("id,kind,body,happened_at").single();
+      ajouter.disabled = false;
+      if (error) { histoEtat.textContent = messageErreurCrm(error); return; }
+      histoListe.querySelector(".crm-histo-vide")?.remove(); histoListe.prepend(ligneHisto(ev));
+      texte.value = ""; quand.value = ""; histoEtat.textContent = "Ajouté.";
+      row.updated_at = new Date().toISOString(); majAge();
+      if (ev.kind === "rdv" && sel.value !== "rdv") { sel.value = "rdv"; sauver(); }
+    });
+    histo.append(histoListe, el("div", "crm-champs crm-histo-form")); histo.lastChild.append(typeSel, quand, texte, ajouter, histoEtat);
+    c.append(tete, lignes, cherche, trouve, age, agenda, form, histo);
+    if (ouverts.has(row.id)) histo.open = true;
     return c;
   };
   const rendre = async () => {
