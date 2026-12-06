@@ -60,3 +60,14 @@ test("relancesATraiter : retard et aujourd'hui seulement", () => {
   const l = [{ relance_le: "2026-12-01" }, { relance_le: "2026-12-06" }, { relance_le: "2026-12-20" }, { relance_le: null }];
   assert.equal(relancesATraiter(l, t).length, 2);
 });
+
+import { joursDepuis, ancienneteFiche } from "../crm-perso.mjs";
+test("ancienneté d'une fiche : texte et alerte à 30 jours", () => {
+  const t = new Date("2026-12-06T12:00:00Z");
+  assert.equal(joursDepuis("2026-12-06T08:00:00Z", t), 0);
+  assert.equal(joursDepuis("nimporte quoi", t), null);
+  assert.equal(ancienneteFiche({ updated_at: "2026-12-05T08:00:00Z", statut: "contacte" }, t).texte, "Dernière mise à jour : hier");
+  assert.deepEqual(ancienneteFiche({ updated_at: "2026-10-01T00:00:00Z", statut: "contacte" }, t).ancienne, true);
+  assert.equal(ancienneteFiche({ updated_at: "2026-10-01T00:00:00Z", statut: "gagne" }, t).ancienne, false);
+  assert.equal(ancienneteFiche({}, t).texte, "");
+});
