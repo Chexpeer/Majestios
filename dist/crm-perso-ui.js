@@ -3,7 +3,7 @@ import { sharedClient, sessionToken } from "./visiteur-limite.mjs";
 import { demanderCoordonnees, messageErreur } from "./contact-entreprise.mjs";
 import { preparerImport, TAILLE_MAX_FICHIER, choisirCorrespondance, urlRecherche, entreeApparieeDe } from "./crm-import.mjs";
 import { monterProspection } from "./crm-prospection-ui.mjs";
-import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, buildEvent, TYPES_ECHANGE, typeEchangeLibelle, lienGoogleAgenda, lienGoogleAgendaJour, ancienneteFiche, reporterRelance, relancesATraiter, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
+import { STATUTS, normaliserStatut, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, buildEvent, TYPES_ECHANGE, typeEchangeLibelle, lienGoogleAgenda, lienGoogleAgendaJour, ancienneteFiche, reporterRelance, relancesATraiter, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
 const host = document.querySelector("#crm-perso");
 if (host) {
@@ -122,8 +122,13 @@ if (host) {
       if (ev.kind === "rdv" && sel.value !== "rdv") { sel.value = "rdv"; sauver(); }
     });
     histo.append(histoListe, el("div", "crm-champs crm-histo-form")); histo.lastChild.append(typeSel, quand, texte, ajouter, histoEtat);
-    c.append(tete, lignes, cherche, trouve, age, agenda, form, histo);
-    if (ouverts.has(row.id)) histo.open = true;
+    // Fiche simple : l'essentiel visible, le reste derrière « Plus d'options ».
+    const plus = el("details", "crm-plus"); plus.append(el("summary", "", "Plus d’options"));
+    const outils = el("div", "crm-champs"); outils.append(report, cherche, sup);
+    plus.append(outils, trouve, agenda, histo);
+    form.replaceChildren(resp, sel, date, note, etat);
+    c.append(tete, lignes, age, form, plus);
+    if (ouverts.has(row.id)) { histo.open = true; plus.open = true; }
     return c;
   };
   const rendre = async () => {
@@ -134,7 +139,7 @@ if (host) {
     const { data, error } = await client.from("client_crm_companies").select("id,siren,nom,commune,responsable,telephone,site_web,statut,relance_le,note,updated_at");
     host.replaceChildren(el("h2", "", "Mon CRM"));
     if (error) { host.append(el("p", "", "Votre CRM est momentanément indisponible.")); return; }
-    let rows = data || [];
+    let rows = (data || []).map((r) => ({ ...r, statut: normaliserStatut(r.statut) }));
     const vide = el("p", "crm-vide", "Votre CRM est vide. Ajoutez une entreprise ci-dessous, ou depuis une fiche d’entreprise avec « Ajouter à mon CRM ». ");
     { const a = el("a", "", "Ouvrir la veille des entreprises →"); a.href = "bodacc-veille-entreprises.html"; vide.append(a); }
     const alerte = el("p", "crm-alerte"); alerte.setAttribute("role", "status");
@@ -276,7 +281,8 @@ if (host) {
     });
     imp.append(fichier, apercuImp, source, lancer);
     const prosp = monterProspection({ client, getRows: () => rows, el, onChange: dessiner });
-    host.append(alerte, prosp, ajout, imp, vide, barre, compteurs, liste); dessiner();
+    prosp.open = true;
+    host.append(alerte, el("h3", "crm-titre-section", "J’appelle"), prosp, el("h3", "crm-titre-section", "Mes entreprises"), ajout, imp, vide, barre, compteurs, liste); dessiner();
   };
   rendre();
 }

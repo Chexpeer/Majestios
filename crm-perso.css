@@ -70,3 +70,6 @@ html body main#page-crm-client .crm-prosp-resultats button.crm-resultat:disabled
 html body main#page-crm-client .crm-prosp-histo{margin:6px 0;padding-left:18px;font-size:14px}
 html body main#page-crm-client .crm-prosp-stats,html body main#page-crm-client .crm-prosp-fin{font-weight:700}
 html body main#page-crm-client .crm-prospection button.crm-passer{background:transparent!important;color:#b9c6dc!important;-webkit-text-fill-color:#b9c6dc!important;border:1px solid #b9c6dc!important;border-radius:8px;padding:6px 10px;cursor:pointer;text-shadow:none!important}
+html body main#page-crm-client h3.crm-titre-section{margin:18px 0 8px;color:#ffd166!important;text-shadow:none!important;font-size:20px}
+html body main#page-crm-client .crm-plus{margin-top:8px;padding:6px 10px;border:1px dashed rgba(143,227,200,.4);border-radius:10px;background:rgba(7,18,37,.84)!important}
+html body main#page-crm-client .crm-plus summary{color:#8fe3c8!important;cursor:pointer;font-weight:700;text-shadow:none!important}
