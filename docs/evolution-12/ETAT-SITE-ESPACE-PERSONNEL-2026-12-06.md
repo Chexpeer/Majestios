@@ -10,7 +10,7 @@ Chaque rubrique présente un **échantillon limité** (visiteur : 20 lignes, ou 
 |---|---|---|
 | Fiche entreprise BODACC | Boutons « Trouver le téléphone » et « Ajouter à mon CRM » ; lien « Chercher sur le web » | `opportunity-search.js`, `bodacc-fiche.mjs` |
 | Téléphone | Google Maps uniquement (pas l'ADEME : décision du propriétaire). Membre connecté seulement, 10 recherches par jour, résultat gardé 30 jours s'il est vide | fonction `find-company-contact`, `google-lieu-core.mjs`, `company-contact-core.mjs`, `contact-entreprise.mjs`, migration `20261205000200` |
-| CRM personnel | Page « CRM » (`suivi-commercial.html`) : entreprises ajoutées, statut (à contacter, contacté, en discussion, gagné, perdu), date de relance, note, retrait. 200 entreprises maximum. Visiteur : présentation seulement | table `public.client_crm_companies` (droits par membre), `crm-perso.mjs`, `crm-ajout.mjs`, `crm-perso-ui.js`, migration `20261205000300` |
+| CRM personnel | Page « CRM » (`suivi-commercial.html`) : entreprises ajoutées, statut (à contacter, **envoyer un mail**, contacté, en discussion, gagné, perdu), date de relance, note, retrait. 200 entreprises maximum. Visiteur : présentation seulement. Ajouts du 06/12 : recherche (nom, ville, SIREN, note) ; filtre par statut avec compteurs ; ajout à la main (nom + SIREN) ; export CSV pour Excel ; bandeau « relances à faire » et bouton « Reporter de 7 jours » ; date de dernière mise à jour et alerte rouge après 30 jours sans nouvelles (hors gagné/perdu) ; bouton « Trouver le téléphone » sur chaque fiche (mêmes règles que sur les fiches BODACC : membre connecté, 10 recherches par jour) | table `public.client_crm_companies` (droits par membre), `crm-perso.mjs`, `crm-ajout.mjs`, `crm-perso-ui.js`, migrations `20261205000300` et `20261206000100` (statut « envoyer un mail ») |
 | Veille BODACC | 5 cartes : créations, ventes et cessions, modifications, procédures collectives, radiations | `bodacc-veille-entreprises.html` |
 | Intelligence économique | Choix d'un département : qui gagne les marchés publics (titulaires d'au moins 2 marchés sur 6 mois) et annonces légales des 90 derniers jours. Visiteur 3 lignes, membre 10 | `intelligence-eco.mjs`, `intelligence-eco-ui.js` |
 | Veille des marchés | 4 accès (appels d'offres, marchés attribués, chantiers privés, entreprises à suivre) et « Mes veilles » intégrées | `veille-marches.html`, `veilles-ui.js` |
@@ -22,7 +22,7 @@ Marchés attribués : 168 220 lignes du 23/05 au 23/11/2026 (`private.awarded_co
 
 ## 3. Base de données (production `qxaghcifdhugfskuscoc`, essayé d'abord sur le test `qrlnnfjstoeliymxtkbk`)
 - Cache et compteurs de coordonnées dans le schéma `private` (service_role uniquement).
-- `client_crm_companies` : lecture/écriture par le membre propriétaire seulement ; un visiteur n'a aucun accès.
+- `client_crm_companies` : lecture/écriture par le membre propriétaire seulement ; un visiteur n'a aucun accès. Statuts autorisés : a_contacter, envoyer_mail, contacte, en_discussion, gagne, perdu (migration `20261206000100`, appliquée sur le test puis sur la production avec l'accord du propriétaire le 06/12/2026 ; retour arrière : repasser les fiches « envoyer_mail » en « a_contacter » puis remettre l'ancienne liste).
 - Secret `GOOGLE_MAPS_API_KEY` posé par le propriétaire (non visible par Claude).
 
 ## 4. Règles de travail
@@ -32,4 +32,4 @@ Une question à la fois, français simple ; pas de modification de base sans ess
 Nom de domaine, changement d'hébergement, expéditeur e-mail dédié et alertes par e-mail : **mis de côté** (« pas pour le moment »). Liste « Entreprises susceptibles de sous-traiter » depuis LinkedIn : refusée. Idée « Marchés à renouveler » : non validée.
 
 ## 6. Vérifications
-320 tests de logique, `verify-site` (44 pages), `verify-architecture` : tous passent. Le propriétaire n'a pas encore signalé d'essai réel du bouton « Ajouter à mon CRM ».
+326 tests de logique, `verify-site` (44 pages), `verify-architecture` : tous passent. Essai réel du propriétaire (06/12) : recherche, filtre, ajout à la main et export du CRM fonctionnent. Les relances, la date de mise à jour, le téléphone sur les fiches et le statut « envoyer un mail » sont publiés, essais en navigateur avec base simulée ; essai réel à confirmer.
