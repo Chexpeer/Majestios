@@ -26,8 +26,8 @@ export function parseCsv(texte) {
 }
 
 const COLONNES = {
-  nom: ["entreprise", "nom", "nom de l entreprise", "raison sociale", "societe", "denomination"],
-  siren: ["siren", "n siren", "numero siren", "siret", "n siret"],
+  nom: ["entreprise", "nom", "nom de l entreprise", "nom entreprise", "nom societe", "nom de la societe", "nom commercial", "raison sociale", "societe", "denomination", "denomination sociale", "company", "company name", "etablissement"],
+  siren: ["siren", "n siren", "numero siren", "no siren", "code siren", "siren siret", "siret", "n siret", "numero siret", "no siret", "code siret"],
   commune: ["commune", "ville"],
   telephone: ["telephone", "tel", "tel fixe", "mobile"],
   site_web: ["site web", "site", "site internet", "url"],
@@ -61,14 +61,20 @@ function dateDe(valeur) {
  * Prépare l'import : { entrees, ignorees: [{ligne, raison}], dejaPresentes, horsLimite, colonnesReconnues }.
  * existants : ensemble des SIREN déjà dans le CRM du membre ; places : nombre d'entreprises encore ajoutables.
  */
-export function preparerImport(texte, { existants = new Set(), places = MAX_ENTREPRISES_CRM } = {}) {
+export function preparerImport(texte, { existants = new Set(), places = MAX_ENTREPRISES_CRM, colonnes = {} } = {}) {
   if (estClasseur(texte)) return { entrees: [], ignorees: [], dejaPresentes: 0, horsLimite: 0, colonnesReconnues: [], erreur: "Ce fichier est un classeur Excel. Dans Excel : Fichier > Enregistrer sous > « CSV UTF-8 », puis importez le fichier obtenu." };
   const lignes = parseCsv(texte);
-  const res = { entrees: [], ignorees: [], dejaPresentes: 0, horsLimite: 0, colonnesReconnues: [] };
+  const res = { entrees: [], ignorees: [], dejaPresentes: 0, horsLimite: 0, colonnesReconnues: [], entetes: [], index: {} };
   if (lignes.length < 2) { res.erreur = "Le fichier est vide ou n’a pas de ligne d’en-tête."; return res; }
   const entetes = lignes[0].map(norm), index = {};
-  for (const [champ, noms] of Object.entries(COLONNES)) { const i = entetes.findIndex((h) => noms.includes(h)); if (i >= 0) { index[champ] = i; res.colonnesReconnues.push(champ); } }
-  if (index.nom === undefined || index.siren === undefined) { res.erreur = "Colonnes introuvables : le fichier doit avoir au moins « Entreprise » et « SIREN » sur la première ligne."; return res; }
+  res.entetes = lignes[0].map((h) => String(h).trim());
+  for (const [champ, noms] of Object.entries(COLONNES)) {
+    const choisi = Number.isInteger(colonnes[champ]) && colonnes[champ] >= 0 && colonnes[champ] < entetes.length ? colonnes[champ] : -1;
+    const i = choisi >= 0 ? choisi : entetes.findIndex((h) => noms.includes(h));
+    if (i >= 0) { index[champ] = i; res.colonnesReconnues.push(champ); }
+  }
+  res.index = { ...index };
+  if (index.nom === undefined || index.siren === undefined) { res.erreur = "Colonnes introuvables : indiquez ci-dessous quelle colonne contient le nom de l’entreprise et laquelle contient le SIREN."; res.colonnesAChoisir = true; return res; }
   const dejaVus = new Set(existants);
   lignes.slice(1).forEach((cells, k) => {
     const n = k + 2, val = (c) => (index[c] === undefined ? "" : protege(cells[index[c]]));

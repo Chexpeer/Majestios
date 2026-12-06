@@ -46,3 +46,12 @@ test("aller-retour : un export du CRM se réimporte, et la protection anti-formu
 test("classeur Excel reconnu avec un message clair", () => {
   assert.match(preparerImport("PK\u0003\u0004xxxx").erreur, /Enregistrer sous/);
 });
+
+test("colonnes non reconnues : les titres sont rendus et un choix manuel fonctionne", () => {
+  const csv = "Société X;N° identification;Localité\nZeta;555666777;Brest\n";
+  const r = preparerImport(csv);
+  assert.equal(r.colonnesAChoisir, true); assert.deepEqual(r.entetes, ["Société X", "N° identification", "Localité"]);
+  const r2 = preparerImport(csv, { colonnes: { nom: 0, siren: 1, commune: 2 } });
+  assert.equal(r2.erreur, undefined); assert.equal(r2.entrees[0].nom, "Zeta"); assert.equal(r2.entrees[0].commune, "Brest");
+  assert.equal(preparerImport(csv, { colonnes: { nom: 9, siren: 1 } }).colonnesAChoisir, true);
+});
