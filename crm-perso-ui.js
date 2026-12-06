@@ -1,5 +1,6 @@
 // Page « CRM » du client : aperçu pour les visiteurs, liste complète pour les titulaires d'un espace.
 import { sharedClient, sessionToken } from "./visiteur-limite.mjs";
+import { demanderCoordonnees, messageErreur } from "./contact-entreprise.mjs";
 import { STATUTS, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, ancienneteFiche, reporterRelance, relancesATraiter, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
 const host = document.querySelector("#crm-perso");
@@ -21,6 +22,22 @@ if (host) {
     const lignes = el("p", "crm-contact");
     if (row.telephone) lignes.append(document.createTextNode("Téléphone : " + row.telephone + " "));
     if (row.site_web) { const a = el("a", "", "Site web ↗"); a.href = row.site_web; a.target = "_blank"; a.rel = "noopener noreferrer"; lignes.append(a); }
+    const trouve = el("p", "crm-trouve"); trouve.setAttribute("role", "status");
+    const cherche = el("button", "button-secondary button-compact crm-cherche", "Trouver le téléphone"); cherche.type = "button"; cherche.hidden = !!row.telephone;
+    cherche.addEventListener("click", async () => {
+      cherche.disabled = true; trouve.textContent = "Recherche en cours…";
+      const r = await demanderCoordonnees({ siren: row.siren, nom: row.nom, commune: row.commune || "" });
+      if (!r.ok) { trouve.textContent = messageErreur(r.error); cherche.disabled = r.error === "DAILY_LIMIT"; return; }
+      const tel = String(r.coordonnees?.telephone || "").replace(/\s+/g, " ").trim().slice(0, 30);
+      const site = !row.site_web && /^https?:\/\//.test(String(r.coordonnees?.site_web || "")) ? String(r.coordonnees.site_web).slice(0, 300) : null;
+      if (!tel && !site) { trouve.textContent = "Aucune coordonnée publique trouvée pour cette entreprise (rien n’est inventé)."; return; }
+      const maj = {}; if (tel) maj.telephone = tel; if (site) maj.site_web = site;
+      const { error } = await client.from("client_crm_companies").update(maj).eq("id", row.id);
+      if (error) { trouve.textContent = messageErreurCrm(error); cherche.disabled = false; return; }
+      Object.assign(row, maj); row.updated_at = new Date().toISOString(); majAge();
+      cherche.hidden = true; trouve.textContent = "Enregistré dans votre CRM : " + [tel && "téléphone " + tel, site && "site web"].filter(Boolean).join(", ") + ". À vérifier avant tout contact.";
+      if (tel) lignes.prepend(document.createTextNode("Téléphone : " + tel + " "));
+    });
     const form = el("div", "crm-champs");
     const sel = el("select"); sel.setAttribute("aria-label", "Statut de " + row.nom);
     for (const [k, l] of STATUTS) { const o = el("option", "", l); o.value = k; if (k === row.statut) o.selected = true; sel.append(o); }
@@ -43,7 +60,7 @@ if (host) {
     const report = el("button", "button-secondary button-compact crm-report", "Reporter de 7 jours"); report.type = "button";
     report.addEventListener("click", () => { date.value = reporterRelance(7); sauver(); });
     form.append(sel, date, note, report, sup, etat);
-    c.append(tete, lignes, age, form);
+    c.append(tete, lignes, cherche, trouve, age, form);
     return c;
   };
   const rendre = async () => {
