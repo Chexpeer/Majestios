@@ -105,6 +105,7 @@ export const renderDashboard = async (supabase, session, host) => {
   const suivi = el("div", "mj-board-panel mj-board-suivi");
   suivi.id = "suivi-commercial";
   suivi.append(el("h3", "", "Suivi commercial de vos clients"));
+  { const a = el("a", "mj-service-link", "Ouvrir mon CRM de prospection →"); a.href = "suivi-commercial.html"; suivi.append(a); }
   if (opps?.error) suivi.append(el("p", "mj-board-empty", "Votre suivi commercial ne peut pas être affiché pour le moment. Réessayez dans un instant."));
   else if (!pipe.total) suivi.append(el("p", "mj-board-empty", "Aucune piste suivie pour l’instant. Vos pistes, leurs étapes et vos prochaines actions apparaîtront ici."));
   else {
