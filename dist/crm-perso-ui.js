@@ -3,6 +3,7 @@ import { sharedClient, sessionToken } from "./visiteur-limite.mjs";
 import { demanderCoordonnees, messageErreur } from "./contact-entreprise.mjs";
 import { preparerImport, TAILLE_MAX_FICHIER, choisirCorrespondance, urlRecherche, entreeApparieeDe } from "./crm-import.mjs";
 import { monterProspection } from "./crm-prospection-ui.mjs";
+import { chargerMissionActive, memoriserMission, nomMissionValide, messageErreurMission } from "./crm-missions.mjs";
 import { STATUTS, normaliserStatut, statutLibelle, groupeRelance, trierEntreprises, messageErreurCrm, buildEntry, buildEvent, TYPES_ECHANGE, typeEchangeLibelle, lienGoogleAgenda, lienGoogleAgendaJour, ancienneteFiche, reporterRelance, relancesATraiter, filtrerEntreprises, compterParStatut, exporterCsv, MAX_ENTREPRISES_CRM } from "./crm-perso.mjs";
 
 const host = document.querySelector("#crm-perso");
@@ -136,8 +137,11 @@ if (host) {
     if (!token) { apercu(); return; }
     const client = await sharedClient();
     if (!client) { apercu(); return; }
-    const { data, error } = await client.from("client_crm_companies").select("id,siren,nom,commune,responsable,telephone,site_web,statut,relance_le,note,updated_at");
-    host.replaceChildren(el("h2", "", "Mon CRM"));
+    const charge = await chargerMissionActive(client);
+    if (charge.error) { host.replaceChildren(el("h2", "", "Mon CRM"), el("p", "", "Votre CRM est momentanément indisponible.")); return; }
+    const { missions, mission } = charge;
+    const { data, error } = await client.from("client_crm_companies").select("id,siren,nom,commune,responsable,telephone,site_web,statut,relance_le,note,updated_at").eq("mission_id", mission.id);
+    host.replaceChildren(el("h2", "", "Mon CRM · " + mission.nom));
     if (error) { host.append(el("p", "", "Votre CRM est momentanément indisponible.")); return; }
     let rows = (data || []).map((r) => ({ ...r, statut: normaliserStatut(r.statut) }));
     const vide = el("p", "crm-vide", "Votre CRM est vide. Ajoutez une entreprise ci-dessous, ou depuis une fiche d’entreprise avec « Ajouter à mon CRM ». ");
@@ -175,7 +179,7 @@ if (host) {
     recherche.addEventListener("input", dessiner); filtre.addEventListener("change", dessiner);
     exporter.addEventListener("click", () => {
       const url = URL.createObjectURL(new Blob([exporterCsv(trierEntreprises(rows))], { type: "text/csv;charset=utf-8" }));
-      const a = el("a"); a.href = url; a.download = "mon-crm-majestios.csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const a = el("a"); a.href = url; a.download = "mission-" + mission.nom.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 40) + ".csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     // Ajout à la main : seulement ce que le membre saisit (nom, SIREN à 9 chiffres, ville), rien n'est deviné.
     const ajout = el("details", "crm-ajout-main"); ajout.append(el("summary", "", "Ajouter une entreprise à la main"));
@@ -190,7 +194,7 @@ if (host) {
       if (!entry) { retour.textContent = "Indiquez le nom et un SIREN de 9 chiffres (il figure sur les documents de l’entreprise)."; return; }
       if (rows.length >= MAX_ENTREPRISES_CRM) { retour.textContent = messageErreurCrm({ message: "client_crm_limit_reached" }); return; }
       ok.disabled = true; retour.textContent = "Ajout en cours…";
-      const { data: ligne, error } = await client.from("client_crm_companies").insert(entry).select("id,siren,nom,commune,responsable,telephone,site_web,statut,relance_le,note,updated_at").single();
+      const { data: ligne, error } = await client.from("client_crm_companies").insert({ ...entry, mission_id: mission.id }).select("id,siren,nom,commune,responsable,telephone,site_web,statut,relance_le,note,updated_at").single();
       ok.disabled = false;
       if (error) { retour.textContent = messageErreurCrm(error); return; }
       rows = [...rows, ligne]; nomIn.value = sirenIn.value = communeIn.value = respIn.value = ""; retour.textContent = "Ajoutée à votre CRM."; dessiner();
@@ -274,15 +278,50 @@ if (host) {
     lancer.addEventListener("click", async () => {
       if (!pret.length) return;
       lancer.disabled = true; apercuImp.textContent = "Import en cours…";
-      const { data: ajoutees, error } = await client.from("client_crm_companies").insert(pret).select("id,siren,nom,commune,responsable,telephone,site_web,statut,relance_le,note,updated_at");
+      const { data: ajoutees, error } = await client.from("client_crm_companies").insert(pret.map((e) => ({ ...e, mission_id: mission.id }))).select("id,siren,nom,commune,responsable,telephone,site_web,statut,relance_le,note,updated_at");
       lancer.disabled = false;
       if (error) { apercuImp.textContent = messageErreurCrm(error) + " Rien n’a été importé."; return; }
       rows = [...rows, ...(ajoutees || [])]; apercuImp.textContent = (ajoutees || []).length + " entreprise(s) importée(s)."; pret = []; lancer.hidden = true; fichier.value = ""; dessiner();
     });
     imp.append(fichier, apercuImp, source, lancer);
-    const prosp = monterProspection({ client, getRows: () => rows, el, onChange: dessiner });
+    const prosp = monterProspection({ client, getRows: () => rows, el, onChange: dessiner, missionId: mission.id });
     prosp.open = true;
-    host.append(alerte, el("h3", "crm-titre-section", "J’appelle"), prosp, el("h3", "crm-titre-section", "Mes entreprises"), ajout, imp, vide, barre, compteurs, liste); dessiner();
+    // Missions : un fichier d'entreprises par mission, sans mélange.
+    const barreMissions = el("div", "crm-missions");
+    const selM = el("select"); selM.setAttribute("aria-label", "Choisir la mission");
+    for (const m of missions) { const o = el("option", "", m.nom); o.value = m.id; if (m.id === mission.id) o.selected = true; selM.append(o); }
+    selM.addEventListener("change", () => { memoriserMission(selM.value); rendre(); });
+    const gerer = el("details", "crm-mission-gerer"); gerer.append(el("summary", "", "Gérer mes missions"));
+    const etatM = el("p", "crm-etat", ""); etatM.setAttribute("role", "status");
+    const nouvelle = el("input"); nouvelle.placeholder = "Nom de la nouvelle mission"; nouvelle.maxLength = 80; nouvelle.setAttribute("aria-label", "Nom de la nouvelle mission");
+    const creer = el("button", "button-primary", "Créer une mission"); creer.type = "button";
+    creer.addEventListener("click", async () => {
+      const nom = nomMissionValide(nouvelle.value); if (!nom) { etatM.textContent = "Donnez un nom à la mission."; return; }
+      creer.disabled = true; const { data: nv, error: e } = await client.from("client_crm_missions").insert({ nom }).select("id").single(); creer.disabled = false;
+      if (e) { etatM.textContent = messageErreurMission(e); return; }
+      memoriserMission(nv.id); rendre();
+    });
+    const renom = el("input"); renom.value = mission.nom; renom.maxLength = 80; renom.setAttribute("aria-label", "Nouveau nom de la mission actuelle");
+    const renommer = el("button", "button-secondary button-compact", "Renommer cette mission"); renommer.type = "button";
+    renommer.addEventListener("click", async () => {
+      const nom = nomMissionValide(renom.value); if (!nom) { etatM.textContent = "Donnez un nom à la mission."; return; }
+      const { error: e } = await client.from("client_crm_missions").update({ nom }).eq("id", mission.id);
+      if (e) { etatM.textContent = messageErreurMission(e); return; } rendre();
+    });
+    const suppr = el("button", "crm-passer", "Supprimer cette mission"); suppr.type = "button";
+    const confirmer = el("button", "crm-passer", "Oui, supprimer la mission et ses entreprises (irréversible)"); confirmer.type = "button"; confirmer.hidden = true;
+    suppr.addEventListener("click", () => { if (missions.length <= 1) { etatM.textContent = "Gardez au moins une mission."; return; } confirmer.hidden = false; etatM.textContent = "Cette mission et ses " + rows.length + " entreprise(s) seront supprimées définitivement."; });
+    confirmer.addEventListener("click", async () => {
+      confirmer.disabled = true; const { error: e } = await client.from("client_crm_missions").delete().eq("id", mission.id);
+      if (e) { etatM.textContent = messageErreurMission(e); confirmer.disabled = false; return; }
+      memoriserMission(""); rendre();
+    });
+    const l1 = el("div", "crm-champs"); l1.append(nouvelle, creer);
+    const l2 = el("div", "crm-champs"); l2.append(renom, renommer);
+    const l3 = el("div", "crm-champs"); l3.append(suppr, confirmer);
+    gerer.append(l1, l2, l3, etatM);
+    barreMissions.append(el("label", "crm-sous", "Ma mission :"), selM, gerer);
+    host.append(barreMissions, alerte, el("h3", "crm-titre-section", "J’appelle"), prosp, el("h3", "crm-titre-section", "Mes entreprises"), ajout, imp, vide, barre, compteurs, liste); dessiner();
   };
   rendre();
 }

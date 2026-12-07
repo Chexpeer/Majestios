@@ -73,3 +73,13 @@ html body main#page-crm-client .crm-prospection button.crm-passer{background:tra
 html body main#page-crm-client h3.crm-titre-section{margin:18px 0 8px;color:#ffd166!important;text-shadow:none!important;font-size:20px}
 html body main#page-crm-client .crm-plus{margin-top:8px;padding:6px 10px;border:1px dashed rgba(143,227,200,.4);border-radius:10px;background:rgba(7,18,37,.84)!important}
 html body main#page-crm-client .crm-plus summary{color:#8fe3c8!important;cursor:pointer;font-weight:700;text-shadow:none!important}
+html body main#page-crm-client .crm-missions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px;padding:8px 12px;border:1px solid rgba(240,195,95,.5);border-radius:12px;background:rgba(7,18,37,.84)!important}
+html body main#page-crm-client .crm-missions :is(label,p,span){color:#f4efe2!important;text-shadow:none!important}
+html body main#page-crm-client .crm-missions :is(input,select){background:#fff!important;color:#0b1730!important;border:1px solid #c9d3e3!important;border-radius:8px!important;padding:8px!important;font:inherit;max-width:100%}
+html body main#page-crm-client .crm-missions select{font-weight:700}
+html body main#page-crm-client .crm-mission-gerer{flex:1 1 100%}
+html body main#page-crm-client .crm-mission-gerer summary{color:#8fe3c8!important;cursor:pointer;font-weight:700;text-shadow:none!important}
+html body main#page-crm-client .crm-mission-gerer button.button-primary{background:#f0c35f!important;color:#0b1730!important;-webkit-text-fill-color:#0b1730!important;border:0!important;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;text-shadow:none!important}
+html body main#page-crm-client .crm-mission-gerer button.button-secondary{background:#fff!important;color:#0b1730!important;-webkit-text-fill-color:#0b1730!important;border:1px solid #c9d3e3!important;border-radius:8px;padding:8px 12px;cursor:pointer;text-shadow:none!important}
+html body main#page-crm-client .crm-mission-gerer button.crm-passer{background:transparent!important;color:#ffb4a8!important;-webkit-text-fill-color:#ffb4a8!important;border:1px solid #ffb4a8!important;border-radius:8px;padding:6px 10px;cursor:pointer;text-shadow:none!important}
+html body main#page-crm-client .crm-missions details.crm-mission-gerer{background:rgba(7,18,37,.84)!important;color:#f4efe2!important}

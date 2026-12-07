@@ -6,7 +6,7 @@ const CLE_TRAME = "majestios-crm-trame-appel";
 const lire = () => { try { return localStorage.getItem(CLE_TRAME) || ""; } catch { return ""; } };
 const ecrire = (v) => { try { localStorage.setItem(CLE_TRAME, v.slice(0, 4000)); } catch { /* facultatif */ } };
 
-export function monterProspection({ client, getRows, el, onChange }) {
+export function monterProspection({ client, getRows, el, onChange, missionId }) {
   const d = el("details", "crm-prospection"); d.append(el("summary", "", "Mode prospection téléphonique"));
   d.append(el("p", "crm-aide", "Les entreprises avec un téléphone s’affichent une par une : relances du jour d’abord, puis « À contacter ». Cliquez sur « Appeler », puis notez le résultat en un clic."));
   const barre = el("div", "crm-champs");
@@ -20,7 +20,7 @@ export function monterProspection({ client, getRows, el, onChange }) {
   d.append(barre, trameLabel, stats, scene);
 
   let file = [], idx = 0, appels = 0, rdvs = 0;
-  const majStats = () => { stats.textContent = file.length ? "Appels aujourd’hui : " + appels + " · Rendez-vous pris (cette séance) : " + rdvs + " · Entreprise " + Math.min(idx + 1, file.length) + " sur " + file.length : ""; };
+  const majStats = () => { stats.textContent = file.length ? "Appels aujourd’hui dans cette mission : " + appels + " · Rendez-vous pris (cette séance) : " + rdvs + " · Entreprise " + Math.min(idx + 1, file.length) + " sur " + file.length : ""; };
   const remplirVilles = () => {
     const v = villesDeLaFile(getRows()); const cur = ville.value;
     ville.replaceChildren(); const t = el("option", "", "Toutes les villes"); t.value = ""; ville.append(t);
@@ -78,7 +78,7 @@ export function monterProspection({ client, getRows, el, onChange }) {
 
   start.addEventListener("click", async () => {
     file = fileAppels(getRows(), { commune: ville.value }); idx = 0; rdvs = 0; appels = 0;
-    try { const { data } = await client.from("client_crm_events").select("kind").gte("happened_at", debutDuJour()); appels = compterAppels(data); } catch { /* compteur facultatif */ }
+    try { const { data } = await client.from("client_crm_events").select("kind, client_crm_companies!inner(mission_id)").eq("client_crm_companies.mission_id", missionId).gte("happened_at", debutDuJour()); appels = compterAppels(data); } catch { /* compteur facultatif */ }
     montrer();
   });
   return d;

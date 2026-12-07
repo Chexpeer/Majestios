@@ -171,6 +171,7 @@
     "crm-ajout.mjs",
     "crm-import.mjs",
     "crm-perso.mjs",
+    "crm-missions.mjs",
     "crm-prospection.mjs",
     "crm-prospection-ui.mjs",
     "veilles-ui.js",
