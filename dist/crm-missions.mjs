@@ -28,3 +28,15 @@ export async function chargerMissionActive(client) {
   }
   return { missions, mission: choisirMissionActive(missions, lireMissionMemorisee()) };
 }
+
+/** Sépare les entreprises à ajouter de celles déjà présentes dans la mission (par SIREN) ; supprime aussi les doublons de la liste. */
+export function separerNouvelles(entrees, sirensExistants) {
+  const deja = new Set(sirensExistants || []), vus = new Set(), nouvelles = [];
+  let dejaLa = 0;
+  for (const e of entrees || []) {
+    if (!e || vus.has(e.siren)) continue;
+    vus.add(e.siren);
+    if (deja.has(e.siren)) dejaLa++; else nouvelles.push(e);
+  }
+  return { nouvelles, dejaLa };
+}

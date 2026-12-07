@@ -24,3 +24,8 @@ test("messageErreurMission", () => {
   assert.match(messageErreurMission({ message: "client_crm_missions_limit_reached" }), new RegExp(String(MAX_MISSIONS)));
   assert.match(messageErreurMission({ code: "23505" }), /même nom|de ce nom/);
 });
+import { separerNouvelles } from "../crm-missions.mjs";
+test("separerNouvelles : doublons et déjà présentes", () => {
+  const r = separerNouvelles([{ siren: "1" }, { siren: "2" }, { siren: "1" }, { siren: "3" }], ["2"]);
+  assert.deepEqual(r.nouvelles.map((e) => e.siren), ["1", "3"]); assert.equal(r.dejaLa, 1);
+});
