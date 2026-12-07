@@ -285,7 +285,7 @@
               '</article>';
           }).join("");
           import("./contact-entreprise.mjs").then((m) => { if (!results.dataset.contactReady) { results.dataset.contactReady = "1"; m.brancher(results); } }).catch(() => {});
-          import("./crm-ajout.mjs").then((m) => { if (!results.dataset.crmReady) { results.dataset.crmReady = "1"; m.brancherAjout(results); } }).catch(() => {});
+          import("./crm-ajout.mjs").then((m) => { if (!results.dataset.crmReady) { results.dataset.crmReady = "1"; m.brancherAjout(results); } m.brancherToutAjouter(results); }).catch(() => {});
           empty.textContent = filtered.length + " signal(aux) BODACC affiché(s). La qualification commerciale reste à confirmer par l’équipe MajestiOS.";
           empty.insertAdjacentElement("afterend", results);
         }

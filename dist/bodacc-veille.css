@@ -9,3 +9,10 @@ html body main#page-bodacc-veille a.bv-carte:hover{border-color:#ffd166!importan
 html body main#page-bodacc-veille a.bv-carte h3{color:#8fe3c8!important;font-size:17px!important;margin:0 0 6px!important}
 html body main#page-bodacc-veille a.bv-carte p{color:#fff!important;font-size:14px!important;margin:0!important}
 html body main#page-bodacc-veille .bv-note{font-size:13px!important;opacity:.85}
+html body main .bodacc-crm-tout{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0;padding:10px 12px;border:1px solid rgba(240,195,95,.5);border-radius:12px;background:rgba(7,18,37,.84)!important}
+html body main .bodacc-crm-tout :is(label,p){color:#f4efe2!important;text-shadow:none!important;margin:0}
+html body main .bodacc-crm-tout :is(select,input){background:#fff!important;color:#0b1730!important;border:1px solid #c9d3e3!important;border-radius:8px!important;padding:8px!important;font:inherit;max-width:100%}
+html body main .bodacc-crm-tout button.button-primary{background:#f0c35f!important;color:#0b1730!important;-webkit-text-fill-color:#0b1730!important;border:0!important;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;text-shadow:none!important}
+html body main .bodacc-crm-tout a{color:#8fe3c8!important}
+html body main .bodacc-crm-tout span.bodacc-crm-tout-lib{color:#f4efe2!important;-webkit-text-fill-color:#f4efe2!important;font-weight:700;text-shadow:none!important}
+html body main .bodacc-crm-tout :is(select,input){-webkit-text-fill-color:#0b1730!important;color:#0b1730!important}
