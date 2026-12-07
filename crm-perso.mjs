@@ -32,8 +32,8 @@ export function trierEntreprises(list, today = new Date()) {
 }
 
 export const messageErreurCrm = (error) => (String(error?.message || "").includes("client_crm_limit_reached")
-  ? "Votre CRM contient déjà " + MAX_ENTREPRISES_CRM + " entreprises : supprimez-en une pour en ajouter."
-  : String(error?.message || "").includes("client_crm_events_limit_reached") ? "Votre historique contient déjà 1000 échanges : supprimez-en pour en ajouter."
+  ? "Cette mission contient déjà " + MAX_ENTREPRISES_CRM + " entreprises : supprimez-en une ou créez une autre mission."
+  : String(error?.message || "").includes("client_crm_events_limit_reached") ? "Votre historique contient déjà 20 000 échanges : supprimez-en pour en ajouter."
   : String(error?.code) === "23505" ? "Cette entreprise est déjà dans votre CRM." : "Action momentanément indisponible. Réessayez.");
 
 /** Filtre par statut (« tous » ou une clé de STATUTS) et par texte (nom, commune, SIREN, note). */
